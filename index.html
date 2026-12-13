@@ -13,9 +13,9 @@
 <script>setTimeout(function(){if(!window.__ok){document.getElementById("err").hidden=false}},6000)</script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getDatabase,ref,get,set,update,push,remove,onValue,runTransaction,query,limitToLast}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-const app=initializeApp({apiKey:"AIzaSyBgMNtQxcQYg7OQHVwK9Aq8K9eiE5rvXMA",authDomain:"mnmnb-e01e6.firebaseapp.com",databaseURL:"https://mnmnb-e01e6-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mnmnb-e01e6",storageBucket:"mnmnb-e01e6.firebasestorage.app",messagingSenderId:"909919234497",appId:"1:909919234497:web:136d0c202256c810e12740"});
+const app=initializeApp({apiKey:"AIzaSyBgMNtQxcQYg7OQHVwK9Aq8K9eiE5rvXMA",authDomain:location.hostname.endsWith("vercel.app")?location.hostname:"mnmnb-e01e6.firebaseapp.com",databaseURL:"https://mnmnb-e01e6-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mnmnb-e01e6",storageBucket:"mnmnb-e01e6.firebasestorage.app",messagingSenderId:"909919234497",appId:"1:909919234497:web:136d0c202256c810e12740"});
 const auth=getAuth(app),db=getDatabase(app);
 const F={auth,db,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,ref,get,set,update,push,remove,onValue,runTransaction,query,limitToLast};
 const $=s=>document.querySelector(s);
@@ -31,7 +31,7 @@ const frozen=()=>{if(U.frozen){alert("Akun dibekukan sementara. Alasan: "+(U.fre
 const em=v=>{v=v.trim().toLowerCase();if(v.includes("@"))return v;v=v.replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");return v?v+"@dunia.game":""};const need=()=>{if(!$("#un").value.trim()||!$("#pw").value){alert("Isi email atau nama login dan kata sandi");return true}if(!em($("#un").value)){alert("Nama login hanya boleh huruf, angka, dan garis bawah");return true}};
 const login=()=>need()||F.signInWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
 const reg=()=>need()||F.createUserWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
-const goog=()=>{const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});F.signInWithPopup(F.auth,p).catch(e=>["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e.code)?F.signInWithRedirect(F.auth,p):alertErr(e))};
+const goog=()=>{const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});F.signInWithRedirect(F.auth,p).catch(alertErr)};getRedirectResult(auth).catch(alertErr);
 async function setup(){const n=$("#su").value.trim(),l=n.toLowerCase(),u=me;if(!/^[a-z0-9_]{3,20}$/i.test(n))return alert("Username 3-20 karakter: huruf, angka, garis bawah");
 let pid;for(;;){pid=String(Math.floor(1e5+Math.random()*9e5));if(!(await get(ref(db,"idx/pids/"+pid))).exists())break}
 try{await update(ref(db),{["idx/names/"+l]:u,["idx/pids/"+pid]:u,["profiles/"+u+"/name"]:n,["profiles/"+u+"/pid"]:pid,["users/"+u+"/name"]:n,["users/"+u+"/pid"]:pid,["users/"+u+"/createdAt"]:Date.now(),["users/"+u+"/bal"]:25e6})}catch(e){return alert(e.code=="PERMISSION_DENIED"?"Username sudah dipakai, coba yang lain":e.message)}
