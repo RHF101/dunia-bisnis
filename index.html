@@ -26,12 +26,12 @@ const CAT={rumah:["Rumah Sederhana",18e6,0],kontrakan:["Kontrakan 3 Pintu",24e6,
 const ROLES=["Komisaris","Direktur Utama","Direktur Keuangan","Manajer","Supervisor","Staf","Pekerja"];
 let me=null,U={},adm=false,tab="home",S={},subs=[],done=new Set();
 const sub=(k,p,q)=>{const r=q?query(ref(db,p),limitToLast(q)):ref(db,p);subs.push(onValue(r,s=>{S[k]=s.val()||{};if(k=="chat")return msgs();if(k=="inbox")claim();if(k=="comps")claimCo();render()},()=>{}))};
-const alertErr=e=>alert("Gagal: "+(e.code||e.message));
+const MSG={"auth/invalid-email":"Format email atau nama login tidak valid","auth/email-already-in-use":"Akun sudah terdaftar, silakan Masuk","auth/invalid-credential":"Nama/email atau kata sandi salah","auth/weak-password":"Kata sandi minimal 6 karakter","auth/popup-closed-by-user":"Pemilihan akun ditutup","auth/unauthorized-domain":"Domain ini belum ditambahkan di Authorized domains Firebase","auth/operation-not-allowed":"Metode login ini belum diaktifkan di Firebase Authentication"};const alertErr=e=>alert(MSG[e.code]||"Gagal: "+(e.code||e.message));
 const frozen=()=>{if(U.frozen){alert("Akun dibekukan sementara. Alasan: "+(U.freezeReason||"-"));return true}return false};
-const em=v=>{v=v.trim().toLowerCase();return v.includes("@")?v:v.replace(/ /g,"_")+"@dunia.game"};
-const login=()=>F.signInWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
-const reg=()=>F.createUserWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
-const goog=()=>{const p=new F.GoogleAuthProvider();F.signInWithPopup(F.auth,p).catch(e=>["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)?F.signInWithRedirect(F.auth,p):alertErr(e))};
+const em=v=>{v=v.trim().toLowerCase();if(v.includes("@"))return v;v=v.replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");return v?v+"@dunia.game":""};const need=()=>{if(!$("#un").value.trim()||!$("#pw").value){alert("Isi email atau nama login dan kata sandi");return true}if(!em($("#un").value)){alert("Nama login hanya boleh huruf, angka, dan garis bawah");return true}};
+const login=()=>need()||F.signInWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
+const reg=()=>need()||F.createUserWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
+const goog=()=>{const p=new F.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});F.signInWithPopup(F.auth,p).catch(e=>["auth/popup-blocked","auth/operation-not-supported-in-this-environment"].includes(e.code)?F.signInWithRedirect(F.auth,p):alertErr(e))};
 async function setup(){const n=$("#su").value.trim(),l=n.toLowerCase(),u=me;if(!/^[a-z0-9_]{3,20}$/i.test(n))return alert("Username 3-20 karakter: huruf, angka, garis bawah");
 let pid;for(;;){pid=String(Math.floor(1e5+Math.random()*9e5));if(!(await get(ref(db,"idx/pids/"+pid))).exists())break}
 try{await update(ref(db),{["idx/names/"+l]:u,["idx/pids/"+pid]:u,["profiles/"+u+"/name"]:n,["profiles/"+u+"/pid"]:pid,["users/"+u+"/name"]:n,["users/"+u+"/pid"]:pid,["users/"+u+"/createdAt"]:Date.now(),["users/"+u+"/bal"]:25e6})}catch(e){return alert(e.code=="PERMISSION_DENIED"?"Username sudah dipakai, coba yang lain":e.message)}
