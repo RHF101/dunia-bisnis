@@ -18,7 +18,7 @@ function build(){const p=page();if(!p||$('biz-tiles'))return;
  const t=document.createElement('div');t.id='biz-tiles';t.className='biz-tiles';
  t.innerHTML=MODS.map(([k,a,b,d])=>`<button class="biz-tile" data-k="${k}"><span class="biz-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span><b>${a}</b><span>${b}</span></button>`).join('');
  t.addEventListener('click',e=>{const b=e.target.closest('.biz-tile');if(b)open(b.dataset.k,b)});
- p.querySelector('.business-kpis')?.after(t);
+ p.querySelector('.page-heading')?.after(t);const w=p.querySelector('.business-warning');if(w)p.appendChild(w);
  const bar=document.createElement('div');bar.id='bm-bar';bar.innerHTML='<button id="bm-back">← Kembali</button><b id="bm-title"></b>';document.body.appendChild(bar);$('bm-back').onclick=back}
 function open(key,tile){const el=document.querySelector(`#page-business [data-biz-module="${key}"]`);if(!el)return;closeEl();
  const r=(tile||el).getBoundingClientRect();el.style.transformOrigin=`${r.left+r.width/2}px ${r.top+r.height/2}px`;
@@ -33,3 +33,35 @@ const nav0=window.navigate;window.navigate=function(p){if(cur&&p!=='business')ba
  if(p==='qris-list'){$('crumb').textContent='Riwayat QR';try{renderQRHistory()}catch(e){}}return r};
 build();
 })();
+
+/* Navigasi utama, menu "Lainnya" di ponsel, tombol admin milik owner, dan layar penuh */
+(()=>{
+const nav=document.querySelector('.nav');if(!nav)return;
+const ADMIN='<button data-page="admin"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Admin panel</button>';
+const more=document.createElement('button');more.id='nav-more';more.type='button';
+more.innerHTML='<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Lainnya';
+nav.appendChild(more);
+const shade=document.createElement('div');shade.id='nav-shade';document.body.appendChild(shade);
+const sheet=on=>document.body.classList.toggle('nav-open',on);
+shade.onclick=()=>sheet(false);
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b===more)return sheet(!document.body.classList.contains('nav-open'));
+ if(b.dataset.page){sheet(false);window.navigate(b.dataset.page);window.scrollTo(0,0)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet(false)});
+window.DKLayout={adminNav(on){const b=nav.querySelector('[data-page=admin]');
+ if(on&&!b)nav.insertAdjacentHTML('beforeend',ADMIN);
+ if(!on){b?.remove();if(document.getElementById('page-admin')?.classList.contains('active'))window.navigate('dashboard')}}};
+document.addEventListener('fullscreenchange',()=>document.querySelector('.app')?.classList.toggle('is-fullscreen',!!document.fullscreenElement));
+})();
+
+/* Gambar QR demo (pola dari referensi, bukan QR yang bisa dipindai) */
+function drawDemoQR(canvasId,seed){
+ const c=document.getElementById(canvasId);if(!c)return;const x=c.getContext('2d'),N=c.width;
+ let h=2166136261;for(const ch of String(seed??''))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+ const bit=()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h&1};
+ x.fillStyle='#fff';x.fillRect(0,0,N,N);x.fillStyle='#17211e';
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(bit())x.fillRect(i,j,1,1);
+ for(const [px,py] of [[0,0],[N-7,0],[0,N-7]]){
+  x.fillStyle='#fff';x.fillRect(px-1,py-1,9,9);x.fillStyle='#17211e';x.fillRect(px,py,7,7);
+  x.fillStyle='#fff';x.fillRect(px+1,py+1,5,5);x.fillStyle='#17211e';x.fillRect(px+2,py+2,3,3)}
+}

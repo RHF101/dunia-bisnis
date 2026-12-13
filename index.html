@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="css/social.css">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/ui.css">
-</head>
+<link rel="stylesheet" href="css/economy.css">
+<link rel="stylesheet" href="css/layout.css">
 </head>
 <body>
 <div class="lg-gate" id="auth-gate"><div class="lg-shell"><aside class="lg-side"><div class="lg-brand light">dompetku</div><h2>Platform ekonomi digital multi-pengguna</h2><ul><li>Wallet, investasi, dan bisnis dalam satu akun</li><li>Perusahaan bersama, saham, dan lelang</li><li>Teman, chat global, dan transfer antar pemain</li></ul><small>Simulasi permainan. Seluruh saldo dan dokumen bukan uang atau dokumen hukum sungguhan.</small></aside><main class="lg-main"><div class="lg-brand">dompetku</div><h1 id="au-title">Masuk ke akun</h1><p class="lg-sub">Saldo awal Rp 25.000.000 untuk setiap akun baru.</p><div class="lg-tabs"><button id="au-t-login" class="on" onclick="SG.setMode('login')">Masuk</button><button id="au-t-reg" onclick="SG.setMode('reg')">Daftar</button></div><label for="au-name">Nama pengguna</label><input id="au-name" maxlength="20" autocomplete="username" placeholder="huruf, angka, _"><label for="au-pass">Kata sandi</label><div class="lg-pw"><input id="au-pass" type="password" autocomplete="current-password" placeholder="minimal 6 karakter" onkeydown="if(event.key==='Enter')SG.submit()"><button type="button" onclick="SG.showPw()">Lihat</button></div><button class="lg-btn" id="au-go" onclick="SG.submit()">Masuk</button><div class="lg-or"><span>atau</span></div><button class="lg-btn ghost" onclick="SG.google()"><svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.6 5.9c4.4-4.1 6.9-10.2 6.9-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.500 14.500 0 0 1 0-9.400l-7.900-6.100a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>Lanjut dengan Google</button><p class="lg-msg" id="au-msg"></p></main></div></div>
@@ -27,7 +28,6 @@
     <button data-page="qris"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v2M17 20h4M20 18v3"/></svg>QRIS</button>
     <button data-page="shop"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 9H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>Belanja</button>
     <button data-page="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Transaksi</button>
-    <button data-page="admin"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Admin panel</button>
     <button data-page="invest"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 6-7M16 7h4v4"/></svg>Investasi</button>
     <button data-page="business"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M8 9h2m4 0h2m-8 3h2m4 0h2"/></svg>Bisnis</button>
     <button data-page="news"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7 9h10M7 12h7M7 15h5"/></svg>Berita</button>
@@ -81,6 +81,6 @@
 <script src="js/firebase-config.js"></script>
 <script src="js/core.js"></script>
 <script src="js/ui.js"></script>
-<script src="js/social.js"></script><script src="js/features.js"></script>
+<script src="js/social.js"></script><script src="js/features.js"></script><script src="js/economy.js"></script>
 </body>
 </html>

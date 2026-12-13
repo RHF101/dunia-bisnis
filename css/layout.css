@@ -1,0 +1,68 @@
+/* Tata letak: tile bisnis, layar modul, hub QRIS, navigasi ponsel */
+.content>.page{min-width:0}
+body:not(.is-admin) #page-admin{display:none!important}
+.app.is-fullscreen .sidebar{display:flex}
+
+/* Bisnis: 8 tile */
+#business-module-nav,#business-module-back{display:none!important}
+.biz-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.biz-tile,.hub-tile{border:1px solid var(--line);background:#fff;border-radius:16px;text-align:left;color:var(--ink);transition:transform .15s,border-color .15s}
+.biz-tile{display:flex;flex-direction:column;gap:6px;padding:16px;min-height:132px}
+.biz-tile b{font:800 13px Manrope,sans-serif}.biz-tile>span:last-child{font-size:11px;color:#6f7d75;line-height:1.45}
+.biz-tile:hover,.hub-tile:hover{border-color:#a9d1ba;transform:translateY(-2px)}
+.biz-tile:active,.hub-tile:active{transform:scale(.97)}
+.biz-ic,.hub-ic{width:40px;height:40px;border-radius:12px;background:var(--mint);color:var(--green);display:grid;place-items:center;margin-bottom:4px}
+.biz-ic svg,.hub-ic svg{width:21px;height:21px}
+
+/* Modul bisnis terbuka sebagai halaman penuh */
+#bm-bar{position:fixed;top:0;left:0;right:0;height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 14px 0;background:#fff;border-bottom:1px solid var(--line);display:none;align-items:center;gap:12px;z-index:13}
+#bm-bar.show{display:flex}#bm-back{border:0;background:var(--mint);color:var(--green);border-radius:9px;padding:9px 13px;font-weight:700;font-size:12px}#bm-title{font:800 15px Manrope,sans-serif}
+body.bm-lock{overflow:hidden}
+#page-business .biz-module.bm-open{display:block!important;position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:0;right:0;bottom:0;z-index:12;margin:0!important;border:0;border-radius:0;box-shadow:none;background:var(--bg);overflow:auto;overscroll-behavior:contain;padding:20px max(16px,calc((100% - 1000px)/2)) 40px;animation:bm-zoom .26s ease-out}
+#page-business .business-auto-bar.bm-open{display:flex!important;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:14px;font-size:13px;line-height:1.7}
+.business-auto-bar.bm-open .btn{min-height:44px;font-size:13px}
+@keyframes bm-zoom{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.bm-open .field,.bm-open .btn+.biz-list{margin-top:14px}.bm-open h2{font-size:18px}
+.business-grid{margin:0}#page-business .business-grid+section,#page-business>.business-panel:not(.biz-module){margin-top:16px}
+
+/* QRIS: pilihan -> buat -> detail */
+.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:720px}
+.hub-tile{display:flex;flex-direction:column;gap:8px;padding:22px;min-height:170px}
+.hub-tile b{font:800 15px Manrope,sans-serif}.hub-tile>span:last-child{font-size:12px;color:#6f7d75;line-height:1.55}
+.hub-note{font-size:11px;color:var(--muted);margin-top:14px}
+#page-qris-create .qris-layout{grid-template-columns:minmax(0,1fr);max-width:520px;margin:auto}
+#page-qris-create .qris-preview{display:none}
+
+/* Halaman surat, ekonomi, dan komponen yang belum bergaya */
+.economy-hub-link{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px;font-size:12px;color:var(--muted)}
+.document-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.document-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.document-grid h2{font:800 15px Manrope,sans-serif;margin:0 0 12px}
+.doc-row,.admin-contact,.topup-request,.account-detail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.doc-row small,.admin-contact small,.topup-request small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.topup-request>div{flex:1;min-width:0}.doc-tag{font-size:10px;font-weight:700;background:var(--mint);color:var(--green);border-radius:20px;padding:5px 9px;white-space:nowrap}
+.checkin-banner{display:none;background:var(--mint);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12px;line-height:1.6}
+.private-chat-list{display:flex;flex-direction:column;gap:8px;max-height:45vh;overflow:auto;margin:10px 0}
+.private-msg{align-self:flex-start;max-width:82%;background:#eef3f0;border-radius:12px;padding:9px 11px}.private-msg.mine{align-self:flex-end;background:#dcefe4}
+.private-msg b{display:block;font-size:10px}.private-msg span{font-size:12px;overflow-wrap:anywhere}
+.account-nav-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.account-nav-grid button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px;font-weight:700}
+.tax-note{margin-top:12px;font-size:11px;color:var(--muted);line-height:1.6}
+
+#nav-more,#nav-shade{display:none}
+@media(max-width:920px){.biz-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.document-grid{grid-template-columns:1fr}}
+@media(max-width:650px){
+ .app{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+ .sidebar{height:auto;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+ .nav{height:56px}
+ .nav button{display:none}
+ .nav button[data-page=dashboard],.nav button[data-page=qris],.nav button[data-page=business],.nav button[data-page=history],#nav-more{display:flex;font-size:11px}
+ body.nav-open #nav-shade{display:block;position:fixed;inset:0;background:#15211d80;z-index:7}
+ body.nav-open .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;max-height:70vh;overflow:auto;gap:6px;padding:8px 0}
+ body.nav-open .nav button{display:flex;min-height:68px;font-size:11px;text-align:center}
+ .hub-grid{grid-template-columns:1fr}.hub-tile{min-height:0}
+ .biz-tile{min-height:122px;padding:13px}
+ .page-heading{flex-wrap:wrap;gap:10px}
+}
+@media(prefers-reduced-motion:reduce){#page-business .biz-module.bm-open{animation:none}}
+#page-business .business-auto-bar:not(.bm-open){display:none}
+@media(max-width:650px){.toast{bottom:calc(82px + env(safe-area-inset-bottom,0px));width:max-content;max-width:88vw}}
+@media(min-width:651px){.sidebar{overflow-y:auto}}

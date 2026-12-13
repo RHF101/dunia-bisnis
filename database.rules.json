@@ -1,1 +1,242 @@
-{"rules":{".read":false,".write":false,"admins":{"$u":{".read":"auth!=null && auth.uid===$u",".write":false},".read":"auth!=null"},"users":{".read":"auth!=null","$u":{".write":"auth!=null && auth.uid===$u && !data.exists()",".validate":"newData.child('name').isString() && newData.child('name').val().length>=3 && newData.child('name').val().length<=20 && newData.child('pid').isString() && newData.child('pid').val().length===6"}},"userStatus":{".read":"auth!=null","$u":{".write":"root.child('admins/'+auth.uid).exists()",".validate":"!newData.exists() || !newData.child('frozen').exists() || newData.child('frozen/reason').isString()"}},"usernames":{".read":"auth!=null","$n":{".write":"auth!=null && !data.exists() && newData.val()===auth.uid"}},"userIndex":{".read":"auth!=null","$p":{".write":"auth!=null && !data.exists() && newData.val()===auth.uid"}},"wallets":{"$u":{".read":"auth!=null && (auth.uid===$u || root.child('admins/'+auth.uid).exists())",".write":"auth!=null && ((auth.uid===$u && !root.child('userStatus/'+$u+'/frozen').exists() && (data.exists() || newData.child('balance').val()===25000000)) || root.child('admins/'+auth.uid).exists())","balance":{".validate":"newData.isNumber() && newData.val()>=0 && newData.val()<=1000000000000000"}}},"inbox":{"$u":{".read":"auth!=null && auth.uid===$u","$id":{".write":"auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && ((auth.uid===$u && !newData.exists()) || (!data.exists() && newData.child('from').val()===auth.uid))",".validate":"newData.child('amount').isNumber() && newData.child('amount').val()>0 && newData.child('amount').val()<=1000000000000"}}},"notifications":{"$u":{".read":"auth!=null && auth.uid===$u","$id":{".write":"auth!=null && (!data.exists() || auth.uid===$u)"}}},"chat":{"global":{".read":"auth!=null","$id":{".write":"auth!=null && !data.exists() && newData.child('uid').val()===auth.uid && !root.child('userStatus/'+auth.uid+'/frozen').exists()",".validate":"newData.child('text').isString() && newData.child('text').val().length>=1 && newData.child('text').val().length<=300"}}},"friendReq":{"$to":{".read":"auth!=null && auth.uid===$to","$from":{".write":"auth!=null && (auth.uid===$from || auth.uid===$to)"}}},"friends":{"$a":{".read":"auth!=null && auth.uid===$a","$b":{".write":"auth!=null && (auth.uid===$a || auth.uid===$b)"}}},"invites":{"$u":{".read":"auth!=null && auth.uid===$u","$id":{".write":"auth!=null && (!data.exists() || auth.uid===$u)"}}},"companies":{".read":"auth!=null","$c":{".write":"auth!=null && (!data.exists() || root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('admins/'+auth.uid).exists())","owners":{".write":"auth!=null && !root.child('companies/'+$c+'/frozen').exists()"},"balance":{".write":"auth!=null && (root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('admins/'+auth.uid).exists() || newData.val()>data.val())",".validate":"newData.isNumber() && newData.val()>=0"},"frozen":{".write":"root.child('admins/'+auth.uid).exists()"}}},"shareListings":{".read":"auth!=null","$id":{".write":"auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists()"}},"shareAuctions":{".read":"auth!=null","$id":{".write":"auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists()"}},"txlog":{".read":"auth!=null && root.child('admins/'+auth.uid).exists()","$id":{".write":"auth!=null && !data.exists() && newData.child('uid').val()===auth.uid"}},"courtCases":{".read":"auth!=null","$id":{".write":"auth!=null && root.child('admins/'+auth.uid).exists()"}},"news":{".read":"auth!=null","$id":{".write":"auth!=null && root.child('admins/'+auth.uid).exists()"}},"auditLogs":{".read":"auth!=null && root.child('admins/'+auth.uid).exists()","$id":{".write":"auth!=null && root.child('admins/'+auth.uid).exists() && !data.exists()"}},"marketSnapshots":{".read":"auth!=null","latest":{".write":"auth!=null && newData.child('uid').val()===auth.uid",".validate":"newData.child('version').isNumber() && newData.child('prices').exists()"}},"checkins":{"$u":{".read":"auth!=null && auth.uid===$u",".write":"auth!=null && auth.uid===$u"}},"assetMarket":{".read":"auth!=null","$id":{".write":"auth!=null && (!data.exists() || data.child(\"seller\").val()===auth.uid || newData.child(\"seller\").val()===auth.uid)"}},"assetTransfers":{"$u":{".read":"auth!=null && auth.uid===$u","$id":{".write":"auth!=null && !data.exists()"}}},"topupRequests":{".read":"auth!=null && root.child(\"admins/\"+auth.uid).exists()","$u":{".read":"auth!=null && (auth.uid===$u || root.child(\"admins/\"+auth.uid).exists())","$id":{".write":"auth!=null && ((!data.exists() && auth.uid===$u && newData.child(\"uid\").val()===auth.uid) || root.child(\"admins/\"+auth.uid).exists())",".validate":"newData.child(\"uid\").val()===$u && newData.child(\"amount\").isNumber() && newData.child(\"amount\").val()>=10000 && newData.child(\"amount\").val()<=1000000000 && newData.child(\"status\").isString() && (newData.child(\"status\").val()===\"pending\" || newData.child(\"status\").val()===\"processing\" || newData.child(\"status\").val()===\"approved\" || newData.child(\"status\").val()===\"rejected\")"}}},"privateChats":{"$thread":{".read":"auth!=null && data.child(\"members/\"+auth.uid).val()===true","members":{".write":"auth!=null && !data.exists() && newData.child(auth.uid).val()===true && newData.numChildren()===2",".validate":"newData.hasChildren()"},"$message":{".write":"auth!=null && data.parent().child(\"members/\"+auth.uid).val()===true && !data.exists()",".validate":"newData.child(\"uid\").val()===auth.uid && newData.child(\"text\").isString() && newData.child(\"text\").val().length>=1 && newData.child(\"text\").val().length<=300"}}}}}
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      ".read": "auth!=null",
+      "$u": {
+        ".write": "auth!=null && auth.uid===$u && !data.exists()",
+        ".validate": "newData.child('name').isString() && newData.child('name').val().length>=3 && newData.child('name').val().length<=20 && newData.child('pid').isString() && newData.child('pid').val().length===6"
+      }
+    },
+    "userStatus": {
+      ".read": "auth!=null",
+      "$u": {
+        ".write": "root.child('owner').val()===auth.uid",
+        ".validate": "!newData.exists() || !newData.child('frozen').exists() || newData.child('frozen/reason').isString()"
+      }
+    },
+    "usernames": {
+      ".read": "auth!=null",
+      "$n": {
+        ".write": "auth!=null && !data.exists() && newData.val()===auth.uid"
+      }
+    },
+    "userIndex": {
+      ".read": "auth!=null",
+      "$p": {
+        ".write": "auth!=null && !data.exists() && newData.val()===auth.uid"
+      }
+    },
+    "wallets": {
+      "$u": {
+        ".read": "auth!=null && (auth.uid===$u || root.child('owner').val()===auth.uid)",
+        ".write": "auth!=null && ((auth.uid===$u && !root.child('userStatus/'+$u+'/frozen').exists() && (data.exists() || newData.child('balance').val()===25000000)) || root.child('owner').val()===auth.uid)",
+        "balance": {
+          ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<=1000000000000000"
+        }
+      }
+    },
+    "inbox": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && ((auth.uid===$u && !newData.exists()) || (!data.exists() && newData.child('from').val()===auth.uid))",
+          ".validate": "newData.child('amount').isNumber() && newData.child('amount').val()>0 && newData.child('amount').val()<=1000000000000"
+        }
+      }
+    },
+    "notifications": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && (!data.exists() || auth.uid===$u)"
+        }
+      }
+    },
+    "chat": {
+      "global": {
+        ".read": "auth!=null",
+        "$id": {
+          ".write": "auth!=null && !data.exists() && newData.child('uid').val()===auth.uid && !root.child('userStatus/'+auth.uid+'/frozen').exists()",
+          ".validate": "newData.child('text').isString() && newData.child('text').val().length>=1 && newData.child('text').val().length<=300"
+        }
+      }
+    },
+    "friendReq": {
+      "$to": {
+        ".read": "auth!=null && auth.uid===$to",
+        "$from": {
+          ".write": "auth!=null && (auth.uid===$from || auth.uid===$to)"
+        }
+      }
+    },
+    "friends": {
+      "$a": {
+        ".read": "auth!=null && auth.uid===$a",
+        "$b": {
+          ".write": "auth!=null && ((!newData.exists() && (auth.uid===$a || auth.uid===$b)) || (auth.uid===$a && root.child('friendReq/'+$a+'/'+$b).exists()) || (auth.uid===$b && root.child('friendReq/'+$b+'/'+$a).exists()))"
+        }
+      }
+    },
+    "invites": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && (!data.exists() || auth.uid===$u)"
+        }
+      }
+    },
+    "companies": {
+      ".read": "auth!=null",
+      "$c": {
+        ".write": "auth!=null && (!data.exists() || root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('owner').val()===auth.uid)",
+        "owners": {
+          ".write": "auth!=null && !root.child('companies/'+$c+'/frozen').exists() && !root.child('userStatus/'+auth.uid+'/frozen').exists()"
+        },
+        "balance": {
+          ".write": "auth!=null && (root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('owner').val()===auth.uid || newData.val()>data.val())",
+          ".validate": "newData.isNumber() && newData.val()>=0"
+        },
+        "frozen": {
+          ".write": "root.child('owner').val()===auth.uid"
+        }
+      }
+    },
+    "shareListings": {
+      ".read": "auth!=null",
+      "$id": {
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('userStatus/'+auth.uid+'/frozen').exists() && ((!data.exists() && newData.child('seller').val()===auth.uid) || data.child('seller').val()===auth.uid)))",
+        "status": {
+          ".write": "auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && ((data.val()==='open' && newData.val()==='sold') || (data.val()==='sold' && !data.parent().child('buyer').exists() && (newData.val()==='open' || newData.val()==='void')))"
+        },
+        "buyer": {
+          ".write": "auth!=null && !data.exists() && newData.val()===auth.uid"
+        }
+      }
+    },
+    "shareAuctions": {
+      ".read": "auth!=null",
+      "$id": {
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('userStatus/'+auth.uid+'/frozen').exists() && ((!data.exists() && newData.child('seller').val()===auth.uid && !newData.child('top').exists()) || data.child('seller').val()===auth.uid || (data.child('status').val()==='open' && now<data.child('endsAt').val() && newData.child('seller').val()===data.child('seller').val() && newData.child('cid').val()===data.child('cid').val() && newData.child('pct').val()===data.child('pct').val() && newData.child('start').val()===data.child('start').val() && newData.child('inc').val()===data.child('inc').val() && newData.child('endsAt').val()===data.child('endsAt').val() && newData.child('status').val()===data.child('status').val() && newData.child('top/uid').val()===auth.uid && ((data.child('top').exists() && newData.child('top/amt').val()>=data.child('top/amt').val()+data.child('inc').val()) || (!data.child('top').exists() && newData.child('top/amt').val()>=data.child('start').val()))))))",
+        "status": {
+          ".write": "auth!=null && data.parent().child('top/uid').val()===auth.uid"
+        }
+      }
+    },
+    "txlog": {
+      ".read": "auth!=null && root.child('owner').val()===auth.uid",
+      "$id": {
+        ".write": "auth!=null && !data.exists() && newData.child('uid').val()===auth.uid"
+      }
+    },
+    "courtCases": {
+      ".read": "auth!=null",
+      "$id": {
+        ".write": "auth!=null && root.child('owner').val()===auth.uid"
+      }
+    },
+    "news": {
+      ".read": "auth!=null",
+      "$id": {
+        ".write": "auth!=null && root.child('owner').val()===auth.uid"
+      }
+    },
+    "auditLogs": {
+      ".read": "auth!=null && root.child('owner').val()===auth.uid",
+      "$id": {
+        ".write": "auth!=null && root.child('owner').val()===auth.uid && !data.exists()"
+      }
+    },
+    "marketSnapshots": {
+      ".read": "auth!=null",
+      "latest": {
+        ".write": "auth!=null && newData.child('uid').val()===auth.uid",
+        ".validate": "newData.child('version').isNumber() && newData.child('prices').exists()"
+      }
+    },
+    "checkins": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        ".write": "auth!=null && auth.uid===$u"
+      }
+    },
+    "assetMarket": {
+      ".read": "auth!=null",
+      "$id": {
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!data.exists() && newData.child('seller').val()===auth.uid && newData.child('status').val()==='open') || data.child('seller').val()===auth.uid)",
+        ".validate": "newData.child('seller').isString() && newData.child('status').isString() && newData.child('price').isNumber() && newData.child('price').val()>0",
+        "status": {
+          ".write": "auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && data.parent().child('seller').val()!==auth.uid && ((data.val()==='open' && newData.val()==='pending_'+auth.uid) || (data.val()==='pending_'+auth.uid && (newData.val()==='sold' || newData.val()==='open')))"
+        }
+      }
+    },
+    "assetTransfers": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && auth.uid===$u"
+        }
+      }
+    },
+    "topupRequests": {
+      ".read": "auth!=null && root.child('owner').val()===auth.uid",
+      "$u": {
+        ".read": "auth!=null && (auth.uid===$u || root.child('owner').val()===auth.uid)",
+        "$id": {
+          ".write": "auth!=null && ((!data.exists() && auth.uid===$u && newData.child('uid').val()===auth.uid && newData.child('status').val()==='pending') || root.child('owner').val()===auth.uid)",
+          ".validate": "newData.child(\"uid\").val()===$u && newData.child(\"amount\").isNumber() && newData.child(\"amount\").val()>=10000 && newData.child(\"amount\").val()<=1000000000 && newData.child(\"status\").isString() && (newData.child(\"status\").val()===\"pending\" || newData.child(\"status\").val()===\"processing\" || newData.child(\"status\").val()===\"approved\" || newData.child(\"status\").val()===\"rejected\")"
+        }
+      }
+    },
+    "privateChats": {
+      "$thread": {
+        ".read": "auth!=null && data.child(\"members/\"+auth.uid).val()===true",
+        "members": {
+          ".write": "auth!=null && !data.exists() && newData.child(auth.uid).val()===true && newData.numChildren()===2 && ($thread.beginsWith(auth.uid+'_') || $thread.endsWith('_'+auth.uid))",
+          ".validate": "newData.hasChildren()"
+        },
+        "$message": {
+          ".write": "auth!=null && data.parent().child(\"members/\"+auth.uid).val()===true && !data.exists()",
+          ".validate": "newData.child(\"uid\").val()===auth.uid && newData.child(\"text\").isString() && newData.child(\"text\").val().length>=1 && newData.child(\"text\").val().length<=300"
+        }
+      }
+    },
+    "trustScores": {
+      ".read": "auth!=null",
+      "$u": {
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (auth.uid!==$u && !root.child('userStatus/'+auth.uid+'/frozen').exists() && !root.child('trustRatings/'+auth.uid+'_'+$u).exists() && newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/to').val()===$u))",
+        ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<=100 && (root.child('owner').val()===auth.uid || newData.val()===(data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val() || (newData.val()===100 && (data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val()>100) || (newData.val()===0 && (data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val()<0))"
+      }
+    },
+    "trustRatings": {
+      ".read": "auth!=null",
+      "$id": {
+        ".write": "auth!=null && !data.exists() && newData.child('from').val()===auth.uid && newData.child('to').val()!==auth.uid && $id===auth.uid+'_'+newData.child('to').val()",
+        ".validate": "newData.child('to').isString() && (newData.child('value').val()===-2 || newData.child('value').val()===-1 || newData.child('value').val()===1 || newData.child('value').val()===2)"
+      }
+    },
+    "botShop": {
+      ".read": "auth!=null",
+      ".write": "auth!=null && root.child('owner').val()===auth.uid",
+      "stock": {
+        ".write": "auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && data.val()>=1 && newData.val()===data.val()-1"
+      }
+    },
+    "corruptionCases": {
+      ".read": "auth!=null",
+      "$id": {
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!data.exists() && newData.child('companyOwner').val()===auth.uid && root.child('companies/'+newData.child('companyId').val()+'/owners/'+auth.uid).exists()))",
+        ".validate": "newData.child(\"companyId\").isString() && newData.child(\"amount\").isNumber() && newData.child(\"status\").isString()"
+      }
+    },
+    "owner": {
+      ".read": "auth!=null && data.val()===auth.uid",
+      ".write": false
+    },
+    "support": {
+      ".read": "auth!=null",
+      ".write": false
+    }
+  }
+}
