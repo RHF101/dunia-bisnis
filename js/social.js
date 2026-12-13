@@ -19,25 +19,51 @@ function close(){$('sg-ov')?.remove()}
 
 /* ---------- Auth ---------- */
 const emailOf=n=>n.toLowerCase()+'@dompetku.app',okName=n=>/^[A-Za-z0-9_]{3,20}$/.test(n);
-function toggleMode(){mode=mode==='login'?'reg':'login';$('au-title').textContent=mode==='login'?'Masuk akun':'Daftar akun';$('au-go').textContent=mode==='login'?'Masuk':'Daftar';$('au-sw').textContent=mode==='login'?'Belum punya akun? Daftar':'Sudah punya akun? Masuk'}
+function setMode(m){mode=m;$('au-t-login').classList.toggle('on',m==='login');$('au-t-reg').classList.toggle('on',m==='reg');$('au-title').textContent=m==='login'?'Masuk ke akun':'Buat akun baru';$('au-go').textContent=m==='login'?'Masuk':'Daftar';$('au-msg').textContent=''}
+const showPw=()=>{const i=$('au-pass');i.type=i.type==='password'?'text':'password'};
+const show=(id,on)=>$(id)?.classList.toggle('hidden',!on);
 async function submit(){const n=$('au-name').value.trim(),p=$('au-pass').value,m=$('au-msg');m.textContent='';
  if(!okName(n))return m.textContent='Nama 3-20 karakter: huruf, angka, _';if(p.length<6)return m.textContent='Sandi minimal 6 karakter';
  try{if(mode==='login')await auth.signInWithEmailAndPassword(emailOf(n),p);else{
   if((await R('usernames/'+n.toLowerCase()).once('value')).exists())return m.textContent='Nama sudah dipakai';
-  const c=await auth.createUserWithEmailAndPassword(emailOf(n),p),uid=c.user.uid;let pid;
-  for(let i=0;i<20;i++){pid=String(100000+Math.floor(Math.random()*900000));const t=await R('userIndex/'+pid).transaction(v=>v===null?uid:undefined);if(t.committed)break;pid=null}
-  if(!pid)throw Error('Gagal membuat ID, coba lagi');
-  await R('usernames/'+n.toLowerCase()).set(uid);await R('users/'+uid).set({name:n,pid,joined:TS});await R('wallets/'+uid).set({balance:INITIAL})}
+  const c=await auth.createUserWithEmailAndPassword(emailOf(n),p);await c.user.updateProfile({displayName:n})}
  }catch(e){m.textContent=({'auth/invalid-credential':'Nama/sandi salah','auth/email-already-in-use':'Nama sudah dipakai','auth/operation-not-allowed':'Aktifkan Email/Password di Firebase Console'})[e.code]||e.message}}
+async function createProfile(uid,n,extra){let pid;
+ for(let i=0;i<20;i++){pid=String(100000+Math.floor(Math.random()*900000));const t=await R('userIndex/'+pid).transaction(v=>v===null?uid:undefined);if(t.committed)break;pid=null}
+ if(!pid)throw Error('Gagal membuat ID, coba lagi');
+ await R('usernames/'+n.toLowerCase()).set(uid);await R('users/'+uid).set({name:n,pid,joined:TS,onboarded:true,...extra});await R('wallets/'+uid).set({balance:INITIAL})}
+async function googleLogin(){const m=$('au-msg');m.textContent='';const pr=new firebase.auth.GoogleAuthProvider();
+ try{await auth.signInWithPopup(pr)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))return auth.signInWithRedirect(pr);
+  m.textContent=({'auth/unauthorized-domain':'Domain belum diizinkan di Firebase (Authentication > Settings > Authorized domains)','auth/operation-not-allowed':'Aktifkan provider Google di Firebase Console','auth/popup-closed-by-user':'Login dibatalkan'})[e.code]||e.message}}
+/* ---------- Onboarding: halaman data pengguna setelah login pertama ---------- */
+const OB={step:1,goal:'pengusaha',color:'#126b52',user:null,name:'',full:''};
+function openOnboarding(u){OB.user=u;OB.step=1;const pw=u.providerData.some(x=>x.providerId==='password');
+ const base=(u.displayName||(u.email||'').split('@')[0]||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,20);
+ $('ob-user').value=base;$('ob-user').readOnly=pw&&okName(base);$('ob-full').value=pw?'':(u.displayName||'').slice(0,40);$('ob-msg').textContent='';obDraw();show('ob-gate',true)}
+function obDraw(){document.querySelectorAll('#ob-gate .ob-step').forEach(e=>e.classList.toggle('on',Number(e.dataset.s)===OB.step));
+ $('ob-dots').innerHTML=[1,2,3].map(i=>`<i class="${i<=OB.step?'on':''}"></i>`).join('');$('ob-back').style.visibility=OB.step>1?'visible':'hidden';$('ob-next').textContent=OB.step<3?'Lanjut':'Mulai sekarang';
+ document.querySelectorAll('#ob-gate .ob-opt').forEach(b=>b.classList.toggle('on',b.dataset.g===OB.goal));document.querySelectorAll('#ob-gate .ob-sw button').forEach(b=>b.classList.toggle('on',b.dataset.c===OB.color));
+ if(OB.step===3){const G={pengusaha:'Pengusaha',investor:'Investor',karyawan:'Karyawan'};$('ob-sum').innerHTML=`Nama pengguna: <b>${esc(OB.name)}</b><br>Nama lengkap: <b>${esc(OB.full||'-')}</b><br>Tujuan awal: <b>${G[OB.goal]}</b><br>Saldo awal: <b>${rp(INITIAL)}</b> (tidak bisa diisi langsung)`}}
+async function obNext(){const m=$('ob-msg');m.textContent='';
+ if(OB.step===1){const n=$('ob-user').value.trim();if(!okName(n))return m.textContent='Nama 3-20 karakter: huruf, angka, _';
+  if((await R('usernames/'+n.toLowerCase()).once('value')).exists())return m.textContent='Nama pengguna sudah dipakai';OB.name=n;OB.full=$('ob-full').value.trim().slice(0,40)}
+ if(OB.step<3){OB.step++;return obDraw()}
+ if(!$('ob-agree').checked)return m.textContent='Centang persetujuan dulu';
+ $('ob-next').disabled=true;try{await createProfile(OB.user.uid,OB.name,{fullName:OB.full,goal:OB.goal,color:OB.color,agreedAt:now()});const p=(await R('users/'+OB.user.uid).once('value')).val();show('ob-gate',false);start(OB.user,p)}catch(e){m.textContent=e.message}$('ob-next').disabled=false}
+const obBack=()=>{if(OB.step>1){OB.step--;obDraw()}};
+const obGoal=g=>{OB.goal=g;obDraw()},obColor=c=>{OB.color=c;obDraw()};
 window.loginDemo=submit;
+
 window.logoutDemo=()=>{if(confirm('Keluar dari akun?'))auth.signOut()};
 window.initAuth=()=>{document.querySelector('.app')?.classList.add('auth-locked')};
 
 function listen(p,fn,q){const r=q?q(R(p)):R(p);r.on('value',s=>{fn(s.val()||{});if(tab)render()},e=>console.warn(p,e.code));offs.push(()=>r.off())}
 auth.onAuthStateChanged(async u=>{offs.forEach(f=>f());offs=[];me=u;
- if(!u){document.getElementById('auth-gate')?.classList.remove('hidden');document.querySelector('.app')?.classList.add('auth-locked');last=null;return}
- let p=null;for(let i=0;i<10&&!p;i++){p=(await R('users/'+u.uid).once('value')).val();if(!p)await new Promise(r=>setTimeout(r,400))}
- if(!p){toast('Profil belum ada');return}prof=p;state.profile={...(state.profile||{}),name:p.name,pid:p.pid};
+ if(!u){show('auth-gate',true);show('ob-gate',false);document.querySelector('.app')?.classList.add('auth-locked');last=null;return}
+ const p=(await R('users/'+u.uid).once('value')).val();
+ if(!p){show('auth-gate',false);openOnboarding(u);return}
+ show('ob-gate',false);start(u,p)});
+async function start(u,p){me=u;prof=p;state.profile={...(state.profile||{}),name:p.name,pid:p.pid};
  D.isAdmin=(await R('admins/'+u.uid).once('value')).val()===true;
  const wr=R('wallets/'+u.uid+'/balance');wr.on('value',s=>{const v=Number(s.val()||0);applying=true;state.balance=v;last=v;try{op()}catch(e){}applying=false;try{renderAll()}catch(e){}});offs.push(()=>wr.off());
  listen('users',v=>D.users=v);listen('userStatus',v=>{D.status=v;gate()});listen('companies',v=>D.companies=v);listen('shareListings',v=>D.listings=v);listen('shareAuctions',v=>D.auctions=v);
@@ -47,9 +73,9 @@ auth.onAuthStateChanged(async u=>{offs.forEach(f=>f());offs=[];me=u;
  if(D.isAdmin)listen('txlog',v=>D.txlog=v,r=>r.limitToLast(150));
  const ib=R('inbox/'+u.uid);ib.on('child_added',async s=>{const m=s.val();if(!m||!Number.isFinite(m.amount)||m.amount<=0)return;
   const t=await R('wallets/'+u.uid+'/balance').transaction(b=>(b||0)+m.amount);if(t.committed){await s.ref.remove();toast(`Dana masuk ${rp(m.amount)} dari ${m.fromName||'pengguna'}`)}});offs.push(()=>ib.off());
- document.getElementById('auth-gate')?.classList.add('hidden');document.querySelector('.app')?.classList.remove('auth-locked');
- const t=document.querySelector('.nav [data-page=social]');if(t)t.style.display='';
- try{renderProfile()}catch(e){};toast('Halo, '+p.name+' (ID '+p.pid+')')});
+ show('auth-gate',false);document.querySelector('.app')?.classList.remove('auth-locked');
+ try{renderProfile()}catch(e){};if(p.color&&$('side-avatar'))$('side-avatar').style.background=p.color,$('side-avatar').style.color='#fff';
+ toast('Halo, '+p.name+' (ID '+p.pid+')')}
 function gate(){$('sg-fz')?.remove();const f=frozen();if(!me||!f)return;const d=document.createElement('div');d.id='sg-fz';d.className='sg-freeze';d.innerHTML=`<div><h2>Akun dibekukan sementara</h2><p>Alasan admin: ${esc(f.reason||'-')}</p><p class="sg-muted">Hubungi admin / tunggu sidang. Transaksi ditutup selama pembekuan.</p><button class="sg-btn" onclick="logoutDemo()">Keluar</button></div>`;document.body.appendChild(d)}
 /* saldo: perubahan lokal game dikirim sebagai selisih (aman dari balapan dengan TF masuk) */
 window.persist=function(){const r=op.apply(this,arguments);if(me&&last!==null&&!applying){const d=Math.round(state.balance-last);if(d){last=state.balance;R('wallets/'+me.uid+'/balance').transaction(b=>Math.max(0,(b||0)+d))}}return r};
@@ -161,6 +187,6 @@ admin:()=>`<div class="sg-card"><h3>Pengguna (${Object.keys(D.users).length})</h
 <div class="sg-card"><h3>Gelar sidang</h3><div class="sg-row"><input id="ca-t" placeholder="Judul perkara"><input id="ca-p" placeholder="Terlapor (ID/nama)"></div><textarea id="ca-d" placeholder="Uraian perkara"></textarea><button class="sg-btn" onclick="SG.caseNew()">Gelar sidang</button></div>
 <div class="sg-card"><h3>Terbitkan berita</h3><div class="sg-row"><input id="nw-t" placeholder="Judul"><select id="nw-c"><option value="">Berita umum</option>${Object.entries(D.companies).map(([k,c])=>`<option value="${k}">Dampak: ${esc(c.name)}</option>`).join('')}</select><input id="nw-e" type="number" placeholder="Efek kas % (mis. -20)"></div><textarea id="nw-b" placeholder="Isi berita"></textarea><button class="sg-btn" onclick="SG.newsPost()">Terbitkan</button></div>
 <div class="sg-card"><h3>Semua transaksi (150 terakhir)</h3>${Object.values(D.txlog).sort((a,b)=>b.ts-a.ts).map(t=>`<div class="sg-muted">${new Date(t.ts).toLocaleString('id-ID')} · ${esc(t.kind)} · ${esc(name(t.uid))}${t.amount?' · '+rp(t.amount):''}</div>`).join('')}</div>`};
-window.SG={submit,toggleMode,close,tab:k=>{tab=k;render()},search,addFriend,acceptFriend,rejectFriend,send:sendChat,showUser,tfUser,tfCompany,coPay,createCompany,invitePartner,acceptInvite,declineInvite,letter,listShares,buyListing,cancelListing,newAuction,bid,settle,adminFreeze,adminUnfreeze,adminSetBal,adminFreezeCo,caseNew,caseDecide,newsPost};
+window.SG={google:googleLogin,submit,setMode,showPw,obNext,obBack,obGoal,obColor,close,tab:k=>{tab=k;render()},search,addFriend,acceptFriend,rejectFriend,send:sendChat,showUser,tfUser,tfCompany,coPay,createCompany,invitePartner,acceptInvite,declineInvite,letter,listShares,buyListing,cancelListing,newAuction,bid,settle,adminFreeze,adminUnfreeze,adminSetBal,adminFreezeCo,caseNew,caseDecide,newsPost};
 setInterval(()=>{if(me&&tab==='market'&&$('page-social')?.classList.contains('active'))render()},15000);
 })();
