@@ -4,10 +4,11 @@ const $=id=>document.getElementById(id),rp=n=>'Rp '+Number(n||0).toLocaleString(
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(!window.firebase||!window.FIREBASE_CONFIG){console.error('Firebase SDK/config tidak termuat');return}
 firebase.initializeApp(FIREBASE_CONFIG);
-const auth=firebase.auth(),db=firebase.database(),R=p=>db.ref(p),TS=firebase.database.ServerValue.TIMESTAMP;
+const auth=firebase.auth(),db=firebase.database(),R=p=>db.ref(p),TS=firebase.database.ServerValue.TIMESTAMP;window.DKFirebase={auth,db,R,TS,get me(){return me},get profile(){return prof}};
 const INITIAL=25000000,D={users:{},status:{},companies:{},listings:{},auctions:{},friends:{},reqs:{},invites:{},notifs:{},chat:[],news:{},cases:{},txlog:{}};
 let me=null,prof=null,mode='login',tab='friends',last=null,applying=false,offs=[];
 const op=window.persist,name=u=>D.users[u]?.name||u?.slice(0,6),r2=x=>Math.round(x*100)/100,now=()=>Date.now();
+window.openAccountDetails=()=>{const u=me,p=prof||{},n=p.name||u?.displayName||'Akun';const tax=Number(state.taxTotal||0),bal=Number(state.balance||0);modal(`<div class="sg-card" style="margin:0"><h2 style="margin:0 0 4px">Detail akun</h2><p class="sg-muted">Akun aktif dan ringkasan ekonomi demo.</p><div class="account-detail-row"><span>Nama akun</span><b>${esc(n)}</b></div><div class="account-detail-row"><span>ID pengguna</span><b>${esc(p.pid||'-')}</b></div><div class="account-detail-row"><span>Email login</span><b>${esc(u?.email||'-')}</b></div><div class="account-detail-row"><span>Saldo wallet</span><b>${rp(bal)}</b></div><div class="account-detail-row"><span>Pajak terkumpul</span><b>${rp(tax)}</b></div><div class="tax-note">Pajak demo kecil: 0,1% per transaksi dengan batas Rp100.000. Nilainya hanya dicatat untuk gotong royong dan tidak mengurangi saldo.<br><button class="sg-btn ghost" style="margin-top:8px" onclick="showTaxLedger()">Buka rincian pajak</button></div><div class="account-nav-grid"><button onclick="SG.go('dashboard')">Beranda</button><button onclick="SG.go('invest')">Investasi</button><button onclick="SG.go('business')">Bisnis</button><button onclick="SG.go('history')">Riwayat</button></div><div class="sg-row" style="margin-top:14px"><button class="sg-btn" onclick="SG.switchAccount()">Keluar / ganti akun</button></div></div>`)};window.renderProfile=window.renderProfile||function(){};
 const isAdmin=()=>D.isAdmin===true,frozen=()=>D.status[me?.uid]?.frozen;
 const toastE=e=>toast(e?.message||String(e));
 async function notify(u,t,b){try{await R('notifications/'+u).push({title:t,body:b,read:false,ts:TS})}catch(e){}}
@@ -176,4 +177,6 @@ window.SG={google:googleLogin,submit,setMode,showPw,obNext,obBack,obGoal,obColor
 window.SGX={R,TS,D,esc,rp,name,lookup,audit,notify,now,$,coName,V,me:()=>me,render:()=>render()};
 Object.keys(window).filter(k=>/^(admin|setAssetSpeedFromAdmin)/.test(k)&&typeof window[k]==='function').forEach(k=>{const f=window[k];window[k]=function(){if(!D.isAdmin)return toast('Khusus admin.');return f.apply(this,arguments)}});
 setInterval(()=>{if(me&&tab==='market'&&$('page-social')?.classList.contains('active'))render()},15000);
+window.SG=window.SG||{};window.SG.switchAccount=()=>{close();auth.signOut()};window.SG.go=p=>{close();navigate(p)};
+
 })();

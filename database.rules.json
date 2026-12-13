@@ -44,5 +44,7 @@
 "txlog":{".read":"auth!=null && root.child('admins/'+auth.uid).exists()","$id":{".write":"auth!=null && !data.exists() && newData.child('uid').val()===auth.uid"}},
 "courtCases":{".read":"auth!=null","$id":{".write":"auth!=null && root.child('admins/'+auth.uid).exists()"}},
 "news":{".read":"auth!=null","$id":{".write":"auth!=null && root.child('admins/'+auth.uid).exists()"}},
-"auditLogs":{".read":"auth!=null && root.child('admins/'+auth.uid).exists()","$id":{".write":"auth!=null && root.child('admins/'+auth.uid).exists() && !data.exists()"}}
+"auditLogs":{".read":"auth!=null && root.child('admins/'+auth.uid).exists()","$id":{".write":"auth!=null && root.child('admins/'+auth.uid).exists() && !data.exists()"}},
+
+"marketSnapshots":{".read":"auth!=null","latest":{".write":"auth!=null && newData.child('uid').val()===auth.uid",".validate":"newData.child('version').isNumber() && newData.child('prices').exists()"}}
 }}
