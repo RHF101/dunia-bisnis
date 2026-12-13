@@ -1,11 +1,11 @@
-# Dompetku Online (update dari wallet-simulator lama)
-Struktur: index.html, css/app.css (CSS lama), css/social.css, js/core.js (SELURUH logika lama, tidak diubah), js/social.js (baru), js/firebase-config.js, database.rules.json.
+# Dompetku Online
+Struktur: index.html, css/ (app, social, auth, ui), js/ (core = logika lama, ui = tata letak, social, admin = dimuat hanya untuk admin, firebase-config), database.rules.json.
 
-## Pasang (Firebase Console, proyek mnmnb-e01e6)
-1. Authentication > Sign-in method > aktifkan Email/Password.
-2. Realtime Database > Rules > tempel isi database.rules.json > Publish.
-3. Daftar akunmu di aplikasi. Lalu di Realtime Database tambah manual: admins/<UID akunmu> = true (UID ada di Authentication > Users). Tidak ada admin dari JavaScript/nama.
-4. Hosting: upload SEMUA folder ke hosting statis (Vercel/Firebase Hosting). Jangan buka lewat file://.
+## Pasang
+1. Firebase Console > Authentication > aktifkan Email/Password dan Google; tambahkan domain hosting di Authorized domains.
+2. Realtime Database > Rules > tempel database.rules.json > Publish.
+3. Daftar akunmu di aplikasi. Lalu di Realtime Database > Data, tambah node: admins > <UID akunmu> = true (UID: Authentication > Users). Hanya cara ini yang bisa menjadikan akun admin; rules melarang menulis ke admins dari aplikasi.
+4. Upload semua folder ke hosting. Jangan buka via file://.
 
-## Batas yang harus diketahui
-Tanpa Cloud Functions (butuh paket Blaze), saldo/saham dijaga oleh transaksi klien + rules dasar. Pemain yang mengedit JavaScript-nya masih bisa curang. Untuk anti-curang sungguhan, pindahkan debit/transfer/saham/lelang ke Cloud Functions.
+## Soal "rahasia"
+Kode di browser tidak bisa benar-benar disembunyikan. Yang dilakukan: menu/halaman admin disembunyikan, js/admin.js tidak dimuat kecuali akunmu ada di admins/, fungsi admin lama di core ditolak untuk non-admin, dan SEMUA tindakan admin di database dikunci rules ke admins/<uid>. Anti-curang penuh (saldo/saham) butuh Cloud Functions (paket Blaze).

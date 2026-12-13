@@ -59,12 +59,13 @@ window.initAuth=()=>{document.querySelector('.app')?.classList.add('auth-locked'
 
 function listen(p,fn,q){const r=q?q(R(p)):R(p);r.on('value',s=>{fn(s.val()||{});if(tab)render()},e=>console.warn(p,e.code));offs.push(()=>r.off())}
 auth.onAuthStateChanged(async u=>{offs.forEach(f=>f());offs=[];me=u;
- if(!u){show('auth-gate',true);show('ob-gate',false);document.querySelector('.app')?.classList.add('auth-locked');last=null;return}
+ if(!u){document.body.classList.remove('is-admin');D.isAdmin=false;show('auth-gate',true);show('ob-gate',false);document.querySelector('.app')?.classList.add('auth-locked');last=null;return}
  const p=(await R('users/'+u.uid).once('value')).val();
  if(!p){show('auth-gate',false);openOnboarding(u);return}
  show('ob-gate',false);start(u,p)});
 async function start(u,p){me=u;prof=p;state.profile={...(state.profile||{}),name:p.name,pid:p.pid};
- D.isAdmin=(await R('admins/'+u.uid).once('value')).val()===true;
+ D.isAdmin=(await R('admins/'+u.uid).once('value')).val()===true;document.body.classList.toggle('is-admin',D.isAdmin);
+ if(D.isAdmin&&!window.__sgAdmin){window.__sgAdmin=1;const sc=document.createElement('script');sc.src='js/admin.js';document.body.appendChild(sc)}
  const wr=R('wallets/'+u.uid+'/balance');wr.on('value',s=>{const v=Number(s.val()||0);applying=true;state.balance=v;last=v;try{op()}catch(e){}applying=false;try{renderAll()}catch(e){}});offs.push(()=>wr.off());
  listen('users',v=>D.users=v);listen('userStatus',v=>{D.status=v;gate()});listen('companies',v=>D.companies=v);listen('shareListings',v=>D.listings=v);listen('shareAuctions',v=>D.auctions=v);
  listen('friends/'+u.uid,v=>D.friends=v);listen('friendReq/'+u.uid,v=>D.reqs=v);listen('invites/'+u.uid,v=>D.invites=v);listen('notifications/'+u.uid,v=>D.notifs=v);
@@ -79,7 +80,7 @@ async function start(u,p){me=u;prof=p;state.profile={...(state.profile||{}),name
 function gate(){$('sg-fz')?.remove();const f=frozen();if(!me||!f)return;const d=document.createElement('div');d.id='sg-fz';d.className='sg-freeze';d.innerHTML=`<div><h2>Akun dibekukan sementara</h2><p>Alasan admin: ${esc(f.reason||'-')}</p><p class="sg-muted">Hubungi admin / tunggu sidang. Transaksi ditutup selama pembekuan.</p><button class="sg-btn" onclick="logoutDemo()">Keluar</button></div>`;document.body.appendChild(d)}
 /* saldo: perubahan lokal game dikirim sebagai selisih (aman dari balapan dengan TF masuk) */
 window.persist=function(){const r=op.apply(this,arguments);if(me&&last!==null&&!applying){const d=Math.round(state.balance-last);if(d){last=state.balance;R('wallets/'+me.uid+'/balance').transaction(b=>Math.max(0,(b||0)+d))}}return r};
-const nav0=window.navigate;window.navigate=function(p){const r=nav0.apply(this,arguments);if(p==='social'){$('crumb').textContent='Sosial & Perusahaan';render()}return r};
+const nav0=window.navigate;window.navigate=function(p){if(p==='admin'&&!D.isAdmin){toast('Halaman tidak tersedia.');return}const r=nav0.apply(this,arguments);if(p==='social'){$('crumb').textContent='Sosial & Perusahaan';render()}return r};
 document.querySelector('.nav')?.addEventListener('click',e=>{const b=e.target.closest('[data-page=social]');if(b)window.navigate('social')});
 
 /* ---------- Uang ---------- */
@@ -146,21 +147,10 @@ async function settle(id){const a=D.auctions[id];if(!a||now()<a.endsAt)return to
  try{await moveShares(a.cid,a.seller,me.uid,a.pct)}catch(e){await refund(a.top.amt);await R('shareAuctions/'+id+'/status').set('failed');return toastE(e)}
  await pay(a.seller,a.top.amt,'Lelang saham');await R('shareAuctions/'+id+'/status').set('done');await notify(a.seller,'Lelang selesai',`${a.pct}% ${D.companies[a.cid].name} laku ${rp(a.top.amt)}`);await log('auction',{company:a.cid,amount:a.top.amt,to:a.seller});toast('Kamu memenangkan lelang')}
 
-/* ---------- Admin ---------- */
-async function adminFreeze(u){const reason=prompt('Alasan pembekuan sementara (tampil ke pengguna)');if(!reason)return;await R('userStatus/'+u+'/frozen').set({reason,by:me.uid,ts:now()});await audit('freeze',{target:u,reason});await notify(u,'Akun dibekukan',reason)}
-async function adminUnfreeze(u){await R('userStatus/'+u+'/frozen').remove();await audit('unfreeze',{target:u});await notify(u,'Pembekuan dicabut','Akunmu aktif kembali')}
-async function adminSetBal(u){const v=Number(prompt('Saldo baru (Rp)'));if(!Number.isSafeInteger(v)||v<0)return;await R('wallets/'+u+'/balance').set(v);await audit('set-balance',{target:u,value:v})}
-async function adminFreezeCo(c){const f=D.companies[c].frozen;if(f){await R('companies/'+c+'/frozen').remove();await audit('unfreeze-co',{company:c});return}const reason=prompt('Alasan membekukan perusahaan');if(!reason)return;await R('companies/'+c+'/frozen').set({reason,ts:now()});await audit('freeze-co',{company:c,reason})}
-async function caseNew(){const t=$('ca-t').value.trim(),d=$('ca-d').value.trim(),q=$('ca-p').value.trim();if(!t)return toast('Judul perkara kosong');const f=q?await lookup(q):null;
- await R('courtCases').push({title:t,detail:d,defendant:f?.uid||null,status:'Sidang berlangsung',ts:TS});await audit('case-new',{title:t});if(f)await notify(f.uid,'Panggilan sidang',t);toast('Sidang digelar')}
-async function caseDecide(k){const dec=prompt('Keputusan & alasan hakim');if(!dec)return;await R('courtCases/'+k).update({status:'Selesai',decision:dec,decidedAt:now()});await audit('case-decide',{case:k,decision:dec});const c=D.cases[k];if(c.defendant)await notify(c.defendant,'Keputusan sidang',dec)}
-async function newsPost(){const t=$('nw-t').value.trim(),b=$('nw-b').value.trim(),c=$('nw-c').value,e=Number($('nw-e').value)||0;if(!t)return;
- await R('news').push({title:t,body:b,company:c||null,effectPct:c?e:0,ts:TS});if(c&&e)await R('companies/'+c+'/balance').transaction(v=>Math.max(0,Math.round((v||0)*(1+e/100))));await audit('news',{title:t,company:c,effect:e});toast('Berita terbit')}
-
 /* ---------- Render ---------- */
 const TABS=[['friends','Teman'],['chat','Chat global'],['tf','TF'],['co','Perusahaan'],['market','Saham'],['news','Berita'],['notif','Notifikasi'],['court','Sidang']];
 function render(){const body=$('sg-body');if(!body||!me||!$('page-social')?.classList.contains('active'))return;
- const tabs=TABS.concat(isAdmin()?[['admin','Admin']]:[]);$('sg-tabs').innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="SG.tab('${k}')">${l}${k==='notif'?' ('+Object.values(D.notifs).filter(n=>!n.read).length+')':''}</button>`).join('');
+ const tabs=TABS.concat(isAdmin()&&V.admin?[['admin','Admin']]:[]);$('sg-tabs').innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="SG.tab('${k}')">${l}${k==='notif'?' ('+Object.values(D.notifs).filter(n=>!n.read).length+')':''}</button>`).join('');
  $('sg-sum').textContent=`${prof.name} · ID ${prof.pid} · ${rp(state.balance)}`;
  const active=document.activeElement?.id;if(['ch-in','s-q'].includes(active)&&!(tab==='chat'&&false))return partial();
  body.innerHTML=(V[tab]||(()=>''))();}
@@ -181,12 +171,9 @@ market:()=>`<div class="sg-card"><h3>Saham dijual</h3>${Object.entries(D.listing
 <div class="sg-card"><h3>Lelang saham</h3>${Object.entries(D.auctions).filter(([,a])=>a.status==='open').map(([k,a])=>{const end=a.endsAt<=now();return`<div class="sg-row"><b>${a.pct}%</b> ${esc(D.companies[a.cid]?.name)} · tertinggi ${a.top?rp(a.top.amt)+' ('+esc(a.top.name)+')':'belum ada (awal '+rp(a.start)+')'} · ${end?'berakhir':'sampai '+new Date(a.endsAt).toLocaleTimeString('id-ID')}${end?`<button class="sg-btn" onclick="SG.settle('${k}')">Selesaikan</button>`:a.seller!==me.uid?`<button class="sg-btn" onclick="SG.bid('${k}')">Tawar</button>`:''}</div>`}).join('')||'<p class="sg-muted">Kosong.</p>'}</div>`,
 news:()=>Object.values(D.news).sort((a,b)=>b.ts-a.ts).map(n=>`<div class="sg-card"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><span class="sg-muted">${n.company?'Berdampak pada '+esc(D.companies[n.company]?.name||'perusahaan')+' ('+n.effectPct+'%)':'Umum'}</span></div>`).join('')||'<p class="sg-muted">Belum ada berita.</p>',
 notif:()=>{Object.entries(D.notifs).forEach(([k,n])=>{if(!n.read)R('notifications/'+me.uid+'/'+k+'/read').set(true)});return Object.values(D.notifs).sort((a,b)=>b.ts-a.ts).map(n=>`<div class="sg-card"><b>${esc(n.title)}</b><br>${esc(n.body)}</div>`).join('')||'<p class="sg-muted">Kosong.</p>'},
-court:()=>Object.entries(D.cases).map(([k,c])=>`<div class="sg-card"><b>${esc(c.title)}</b> <span class="sg-muted">${esc(c.status)}</span><p>${esc(c.detail)}</p>${c.decision?'<p><b>Keputusan:</b> '+esc(c.decision)+'</p>':''}${isAdmin()&&!c.decision?`<button class="sg-btn" onclick="SG.caseDecide('${k}')">Putuskan</button>`:''}</div>`).join('')||'<p class="sg-muted">Tidak ada sidang.</p>',
-admin:()=>`<div class="sg-card"><h3>Pengguna (${Object.keys(D.users).length})</h3>${Object.entries(D.users).map(([u,x])=>`<div class="sg-row"><b>${esc(x.name)}</b> #${esc(x.pid)} ${D.status[u]?.frozen?'<span class="sg-muted">BEKU: '+esc(D.status[u].frozen.reason)+'</span>':''}<button class="sg-btn ghost" onclick="SG.adminSetBal('${u}')">Atur saldo</button>${D.status[u]?.frozen?`<button class="sg-btn" onclick="SG.adminUnfreeze('${u}')">Cabut beku</button>`:`<button class="sg-btn red" onclick="SG.adminFreeze('${u}')">Bekukan</button>`}</div>`).join('')}</div>
-<div class="sg-card"><h3>Perusahaan</h3>${Object.entries(D.companies).map(([k,c])=>`<div class="sg-row"><b>${esc(c.name)}</b> ${rp(c.balance)} · ${coName(c.owners)}<button class="sg-btn ${c.frozen?'':'red'}" onclick="SG.adminFreezeCo('${k}')">${c.frozen?'Cabut beku':'Bekukan'}</button></div>`).join('')}</div>
-<div class="sg-card"><h3>Gelar sidang</h3><div class="sg-row"><input id="ca-t" placeholder="Judul perkara"><input id="ca-p" placeholder="Terlapor (ID/nama)"></div><textarea id="ca-d" placeholder="Uraian perkara"></textarea><button class="sg-btn" onclick="SG.caseNew()">Gelar sidang</button></div>
-<div class="sg-card"><h3>Terbitkan berita</h3><div class="sg-row"><input id="nw-t" placeholder="Judul"><select id="nw-c"><option value="">Berita umum</option>${Object.entries(D.companies).map(([k,c])=>`<option value="${k}">Dampak: ${esc(c.name)}</option>`).join('')}</select><input id="nw-e" type="number" placeholder="Efek kas % (mis. -20)"></div><textarea id="nw-b" placeholder="Isi berita"></textarea><button class="sg-btn" onclick="SG.newsPost()">Terbitkan</button></div>
-<div class="sg-card"><h3>Semua transaksi (150 terakhir)</h3>${Object.values(D.txlog).sort((a,b)=>b.ts-a.ts).map(t=>`<div class="sg-muted">${new Date(t.ts).toLocaleString('id-ID')} · ${esc(t.kind)} · ${esc(name(t.uid))}${t.amount?' · '+rp(t.amount):''}</div>`).join('')}</div>`};
-window.SG={google:googleLogin,submit,setMode,showPw,obNext,obBack,obGoal,obColor,close,tab:k=>{tab=k;render()},search,addFriend,acceptFriend,rejectFriend,send:sendChat,showUser,tfUser,tfCompany,coPay,createCompany,invitePartner,acceptInvite,declineInvite,letter,listShares,buyListing,cancelListing,newAuction,bid,settle,adminFreeze,adminUnfreeze,adminSetBal,adminFreezeCo,caseNew,caseDecide,newsPost};
+court:()=>Object.entries(D.cases).map(([k,c])=>`<div class="sg-card"><b>${esc(c.title)}</b> <span class="sg-muted">${esc(c.status)}</span><p>${esc(c.detail)}</p>${c.decision?'<p><b>Keputusan:</b> '+esc(c.decision)+'</p>':''}${isAdmin()&&!c.decision?`<button class="sg-btn" onclick="SG.caseDecide('${k}')">Putuskan</button>`:''}</div>`).join('')||'<p class="sg-muted">Tidak ada sidang.</p>'};
+window.SG={google:googleLogin,submit,setMode,showPw,obNext,obBack,obGoal,obColor,close,tab:k=>{tab=k;render()},search,addFriend,acceptFriend,rejectFriend,send:sendChat,showUser,tfUser,tfCompany,coPay,createCompany,invitePartner,acceptInvite,declineInvite,letter,listShares,buyListing,cancelListing,newAuction,bid,settle};
+window.SGX={R,TS,D,esc,rp,name,lookup,audit,notify,now,$,coName,V,me:()=>me,render:()=>render()};
+Object.keys(window).filter(k=>/^(admin|setAssetSpeedFromAdmin)/.test(k)&&typeof window[k]==='function').forEach(k=>{const f=window[k];window[k]=function(){if(!D.isAdmin)return toast('Khusus admin.');return f.apply(this,arguments)}});
 setInterval(()=>{if(me&&tab==='market'&&$('page-social')?.classList.contains('active'))render()},15000);
 })();
