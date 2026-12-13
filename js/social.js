@@ -105,7 +105,7 @@ async function coPay(cid){const c=D.companies[cid];if(topOwner(c)!==me.uid)retur
 
 /* ---------- Teman & chat ---------- */
 async function search(){const f=await lookup($('s-q').value);$('s-res').innerHTML=f?profCard(f.uid,f):'<p class="sg-muted">Tidak ditemukan.</p>'}
-const profCard=(u,x)=>`<div class="sg-card"><b>${esc(x.name)}</b> <span class="sg-muted">ID ${esc(x.pid)}</span>${u!==me.uid&&!D.friends[u]?`<div class="sg-row"><button class="sg-btn" onclick="SG.addFriend('${u}')">Tambah teman</button></div>`:''}${D.friends[u]?'<div class="sg-muted">Sudah berteman</div>':''}</div>`;
+const profCard=(u,x)=>`<div class="sg-card"><b>${esc(x.name)}</b> <span class="sg-muted">ID ${esc(x.pid)}</span>${u!==me.uid?`<div class="sg-row"><button class="sg-btn" onclick="SG.privateChat('${u}')">Chat pribadi</button>${!D.friends[u]?`<button class="sg-btn" onclick="SG.addFriend('${u}')">Tambah teman</button>`:''}</div>`:''}${D.friends[u]?' <div class="sg-muted">Sudah berteman</div>':''}</div>`;
 async function addFriend(u){try{await R('friendReq/'+u+'/'+me.uid).set({name:prof.name,pid:prof.pid,ts:TS});await notify(u,'Permintaan pertemanan',prof.name+' ingin berteman');toast('Permintaan terkirim')}catch(e){toastE(e)}}
 async function acceptFriend(u){await R('friends/'+me.uid+'/'+u).set(true);await R('friends/'+u+'/'+me.uid).set(true);await R('friendReq/'+me.uid+'/'+u).remove();await notify(u,'Pertemanan',prof.name+' menerima')}
 const rejectFriend=u=>R('friendReq/'+me.uid+'/'+u).remove();
@@ -151,7 +151,7 @@ async function settle(id){const a=D.auctions[id];if(!a||now()<a.endsAt)return to
 /* ---------- Render ---------- */
 const TABS=[['friends','Teman'],['chat','Chat global'],['tf','TF'],['co','Perusahaan'],['market','Saham'],['news','Berita'],['notif','Notifikasi'],['court','Sidang']];
 function render(){const body=$('sg-body');if(!body||!me||!$('page-social')?.classList.contains('active'))return;
- const tabs=TABS.concat(isAdmin()&&V.admin?[['admin','Admin']]:[]);$('sg-tabs').innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="SG.tab('${k}')">${l}${k==='notif'?' ('+Object.values(D.notifs).filter(n=>!n.read).length+')':''}</button>`).join('');
+ const tabs=TABS.concat(isAdmin()?[['admin','Admin'],['topupRequests','Permintaan saldo']]:[]);$('sg-tabs').innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="SG.tab('${k}')">${l}${k==='notif'?' ('+Object.values(D.notifs).filter(n=>!n.read).length+')':''}</button>`).join('');
  $('sg-sum').textContent=`${prof.name} · ID ${prof.pid} · ${rp(state.balance)}`;
  const active=document.activeElement?.id;if(['ch-in','s-q'].includes(active)&&!(tab==='chat'&&false))return partial();
  body.innerHTML=(V[tab]||(()=>''))();}
