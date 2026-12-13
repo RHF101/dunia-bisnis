@@ -15,7 +15,7 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import{getDatabase,ref,get,set,update,push,remove,onValue,runTransaction,query,limitToLast}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-const app=initializeApp({apiKey:"AIzaSyBgMNtQxcYQ7gOQHVwK9Aq8K9eiE5rvXMA",authDomain:"mnmnb-e01e6.firebaseapp.com",databaseURL:"https://mnmnb-e01e6-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mnmnb-e01e6",storageBucket:"mnmnb-e01e6.firebasestorage.app",messagingSenderId:"909919234497",appId:"1:909919234497:web:136d0c202256c810e12740"});
+const app=initializeApp({apiKey:"AIzaSyBgMNtQxcQYg7OQHVwK9Aq8K9eiE5rvXMA",authDomain:"mnmnb-e01e6.firebaseapp.com",databaseURL:"https://mnmnb-e01e6-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mnmnb-e01e6",storageBucket:"mnmnb-e01e6.firebasestorage.app",messagingSenderId:"909919234497",appId:"1:909919234497:web:136d0c202256c810e12740"});
 const auth=getAuth(app),db=getDatabase(app);
 const F={auth,db,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,ref,get,set,update,push,remove,onValue,runTransaction,query,limitToLast};
 const $=s=>document.querySelector(s);
