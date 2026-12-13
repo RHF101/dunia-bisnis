@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dunia Bisnis</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<div id="auth" class="auth"><h1>Dunia Bisnis</h1><p>Mulai dengan Rp25.000.000. Beli rumah, buka toko, dirikan perusahaan bersama teman.</p>
+<input id="un" placeholder="Email atau nama login" autocomplete="username"><input id="pw" type="password" placeholder="Kata sandi (min. 6)" autocomplete="current-password">
+<div class="row"><button id="bin">Masuk</button><button id="bup" class="alt">Daftar</button></div><button id="bgo" class="alt" style="width:100%;margin-top:8px">Masuk dengan Google</button><small>Setelah masuk, kamu akan diminta membuat username unik.</small><a href="legacy/dompetku-lama.html">Buka Dompetku versi lama</a></div>
+<div id="setup" class="auth" hidden><h1>Buat username</h1><p>Username harus unik dan tidak bisa diganti. Orang lain mencarimu lewat username atau ID.</p><input id="su" placeholder="Username (huruf, angka, _)"><button id="sb">Simpan dan mulai</button><button id="so" class="alt" style="margin-top:8px">Keluar</button></div>
+<div id="app" hidden><header><div><b id="hn"></b><small id="hi"></small></div><div class="bal" id="hb"></div><button id="out" class="alt">Keluar</button></header>
+<main id="view"></main>
+<nav id="nav"><button data-t="home">Beranda</button><button data-t="friends">Teman</button><button data-t="chat">Chat</button><button data-t="comp">Perusahaan</button><button data-t="asset">Aset</button><button data-t="adm" id="admtab" hidden>Admin</button></nav></div>
+<div id="modal" class="modal" hidden></div>
+<div id="err" class="auth" hidden><b>Aplikasi gagal dimuat.</b><p>Cek internet, lalu buka lewat alamat https GitHub Pages atau http://localhost:8080.</p></div>
+<script>setTimeout(function(){if(!window.__ok){document.getElementById("err").hidden=false}},6000)</script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getDatabase,ref,get,set,update,push,remove,onValue,runTransaction,query,limitToLast}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const app=initializeApp({apiKey:"AIzaSyBgMNtQxcYQ7gOQHVwK9Aq8K9eiE5rvXMA",authDomain:"mnmnb-e01e6.firebaseapp.com",databaseURL:"https://mnmnb-e01e6-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mnmnb-e01e6",storageBucket:"mnmnb-e01e6.firebasestorage.app",messagingSenderId:"909919234497",appId:"1:909919234497:web:136d0c202256c810e12740"});
+const auth=getAuth(app),db=getDatabase(app);
+const F={auth,db,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,ref,get,set,update,push,remove,onValue,runTransaction,query,limitToLast};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const rp=n=>"Rp"+Math.round(n||0).toLocaleString("id-ID");
+const nid=()=>push(ref(db,"ids")).key;
+const CAT={rumah:["Rumah Sederhana",18e6,0],kontrakan:["Kontrakan 3 Pintu",24e6,4000],toko:["Toko Kelontong",20e6,25000],warung:["Warung Makan",15e6,18000],kios:["Kios Pulsa",8e6,9000]};
+const ROLES=["Komisaris","Direktur Utama","Direktur Keuangan","Manajer","Supervisor","Staf","Pekerja"];
+let me=null,U={},adm=false,tab="home",S={},subs=[],done=new Set();
+const sub=(k,p,q)=>{const r=q?query(ref(db,p),limitToLast(q)):ref(db,p);subs.push(onValue(r,s=>{S[k]=s.val()||{};if(k=="chat")return msgs();if(k=="inbox")claim();if(k=="comps")claimCo();render()},()=>{}))};
+const alertErr=e=>alert("Gagal: "+(e.code||e.message));
+const frozen=()=>{if(U.frozen){alert("Akun dibekukan sementara. Alasan: "+(U.freezeReason||"-"));return true}return false};
+const em=v=>{v=v.trim().toLowerCase();return v.includes("@")?v:v.replace(/ /g,"_")+"@dunia.game"};
+const login=()=>F.signInWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
+const reg=()=>F.createUserWithEmailAndPassword(F.auth,em($("#un").value),$("#pw").value).catch(alertErr);
+const goog=()=>{const p=new F.GoogleAuthProvider();F.signInWithPopup(F.auth,p).catch(e=>["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)?F.signInWithRedirect(F.auth,p):alertErr(e))};
+async function setup(){const n=$("#su").value.trim(),l=n.toLowerCase(),u=me;if(!/^[a-z0-9_]{3,20}$/i.test(n))return alert("Username 3-20 karakter: huruf, angka, garis bawah");
+let pid;for(;;){pid=String(Math.floor(1e5+Math.random()*9e5));if(!(await get(ref(db,"idx/pids/"+pid))).exists())break}
+try{await update(ref(db),{["idx/names/"+l]:u,["idx/pids/"+pid]:u,["profiles/"+u+"/name"]:n,["profiles/"+u+"/pid"]:pid,["users/"+u+"/name"]:n,["users/"+u+"/pid"]:pid,["users/"+u+"/createdAt"]:Date.now(),["users/"+u+"/bal"]:25e6})}catch(e){return alert(e.code=="PERMISSION_DENIED"?"Username sudah dipakai, coba yang lain":e.message)}
+$("#setup").hidden=true;start()}
+F.onAuthStateChanged(F.auth,async u=>{subs.forEach(f=>f());subs=[];S={};done.clear();me=u?u.uid:null;$("#app").hidden=true;$("#setup").hidden=true;$("#auth").hidden=!!u;if(!u)return;
+const n=(await get(ref(db,"users/"+me+"/name"))).val();if(!n){$("#setup").hidden=false;$("#su").value=(u.displayName||"").replace(/[^a-z0-9_]/gi,"").slice(0,20);return}start()});
+function start(){$("#app").hidden=false;
+subs.push(onValue(ref(db,"users/"+me),s=>{U=s.val()||{};head()}));
+subs.push(onValue(ref(db,"admins/"+me),s=>{adm=s.exists();$("#admtab").hidden=!adm;if(adm){sub("aU","users");sub("aA","assets");sub("aT","txs",100)}render()},()=>{}));
+sub("inbox","inbox/"+me);sub("friends","friends/"+me);sub("reqs","friendReq/"+me);sub("invs","coInvites/"+me);sub("out","coOut/"+me);sub("orders","orders/"+me);sub("assets","assets/"+me);sub("myco","users/"+me+"/companies");sub("comps","companies");sub("list","listings");sub("market","market");sub("auc","auctions");sub("news","news",20);sub("cases","cases",30);sub("chat","chat/global",60);sub("utx","utx/"+me,30)}
+const head=()=>{$("#hn").textContent=U.name||"";$("#hi").textContent="ID "+(U.pid||"");$("#hb").textContent=rp(U.bal)+(U.frozen?" (beku)":"")};
+function claim(){for(const[k,v]of Object.entries(S.inbox||{})){if(done.has(k))continue;done.add(k);runTransaction(ref(db,"users/"+me+"/bal"),b=>(b||0)+v.amt).then(()=>remove(ref(db,"inbox/"+me+"/"+k)))}}
+function claimCo(){for(const[c,v]of Object.entries(S.comps||{})){if(!v.owners||!v.owners[me])continue;for(const[k,m]of Object.entries(v.inbox||{})){if(done.has(k))continue;done.add(k);runTransaction(ref(db,"companies/"+c+"/bal"),b=>(b||0)+m.amt).then(()=>remove(ref(db,"companies/"+c+"/inbox/"+k)))}}}
+async function pay(kind,to,toName,amt,note){if(frozen())return;if(!(amt>0))return alert("Nominal tidak valid");
+const r=await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b>=amt?b-amt:undefined));if(!r.committed)return alert("Saldo kurang");
+const k=nid(),t=Date.now(),rec={from:me,fromName:U.name,to,toName,kind,amt,note:note||"",ts:t};
+await set(ref(db,(kind=="u"?"inbox/"+to:"companies/"+to+"/inbox")+"/"+k),{from:me,fromName:U.name,amt,note:rec.note,ts:t});
+await set(ref(db,"txs/"+k),rec);await set(ref(db,"utx/"+me+"/"+k),rec);if(kind=="u")await set(ref(db,"utx/"+to+"/"+k),rec);alert("Terkirim "+rp(amt)+" ke "+toName)}
+const owned=()=>Object.entries(S.comps||{}).filter(([c,v])=>v.owners&&v.owners[me]);
+const pct=v=>Object.values(v.owners||{}).reduce((a,b)=>a+b,0);
+const nm=u=>(S.aU&&S.aU[u]&&S.aU[u].name)||u;
+const modal=h=>{$("#modal").innerHTML="<div>"+h+"<button class='alt' style='width:100%;margin-top:10px' data-a='close'>Tutup</button></div>";$("#modal").hidden=false};
+async function profile(u){const p=(await get(ref(db,"profiles/"+u))).val();if(!p)return;const fr=S.friends&&S.friends[u];
+modal(`<h3>${esc(p.name)}</h3><p>ID: <b>${esc(p.pid)}</b></p>`+(u==me?"":(fr?"<span class='tag'>Sudah berteman</span>":`<button data-a="addf" data-u="${u}">Tambah teman</button> `)+`<button class="alt" data-a="tf" data-u="${u}" data-n="${esc(p.name)}">Transfer uang</button>`))}
+async function find(){const q=$("#q").value.trim().toLowerCase();if(!q)return;let u=(await get(ref(db,"idx/pids/"+q))).val()||(await get(ref(db,"idx/names/"+q))).val();if(!u)return alert("Akun tidak ditemukan");profile(u)}
+const A={
+close(){$("#modal").hidden=true},
+find,
+addf(d){if(frozen())return;set(ref(db,"friendReq/"+d.u+"/"+me),{name:U.name,pid:U.pid,ts:Date.now()}).then(()=>alert("Permintaan pertemanan terkirim")).catch(alertErr)},
+async acc(d){const r=S.reqs[d.u];await update(ref(db),{["friends/"+me+"/"+d.u]:{name:r.name,pid:r.pid},["friends/"+d.u+"/"+me]:{name:U.name,pid:U.pid},["friendReq/"+me+"/"+d.u]:null})},
+rej(d){remove(ref(db,"friendReq/"+me+"/"+d.u))},
+prof(d){profile(d.u)},
+tf(d){const a=+prompt("Nominal transfer ke "+d.n+" (Rp)");if(a)pay("u",d.u,d.n,Math.floor(a),prompt("Catatan (opsional)")).catch(alertErr);A.close()},
+async send(){const t=$("#ci").value.trim();if(!t||frozen())return;$("#ci").value="";await set(ref(db,"chat/global/"+nid()),{uid:me,name:U.name,pid:U.pid,text:t.slice(0,300),ts:Date.now()}).catch(alertErr)},
+async mk(){if(frozen())return;const n=prompt("Nama perusahaan"),cap=Math.floor(+prompt("Modal awal dari saldo kamu (Rp)"));if(!n||!(cap>0))return;
+const r=await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b>=cap?b-cap:undefined));if(!r.committed)return alert("Saldo kurang");
+const c=nid();await set(ref(db,"companies/"+c),{name:n,founder:me,founderName:U.name,bal:cap,val:cap,createdAt:Date.now(),owners:{[me]:100},roles:{[me]:"Pemilik"}});await set(ref(db,"users/"+me+"/companies/"+c),true)},
+async dep(d){const a=Math.floor(+prompt("Setor ke kas perusahaan (Rp)"));if(a)pay("c",d.c,S.comps[d.c].name,a,"Setoran").catch(alertErr)},
+async wd(d){const c=S.comps[d.c];if(frozen())return;if(c.owners[me]<50)return alert("Penarikan hanya untuk pemilik dengan saham minimal 50%");const a=Math.floor(+prompt("Tarik dari kas (Rp)"));if(!(a>0))return;
+const r=await runTransaction(ref(db,"companies/"+d.c+"/bal"),b=>(b>=a?b-a:undefined));if(!r.committed)return alert("Kas kurang");await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b||0)+a)},
+async pc(d){const a=Math.floor(+prompt("Transfer ke kas "+S.comps[d.c].name+" (Rp)"));if(a)pay("c",d.c,S.comps[d.c].name,a,"Transfer").catch(alertErr)},
+async inv(d){const c=S.comps[d.c],pid=prompt("ID akun yang diajak (6 digit)");if(!pid)return;const u=(await get(ref(db,"idx/pids/"+pid))).val();if(!u)return alert("ID tidak ditemukan");
+const role=prompt("Jabatan: "+ROLES.join(", "),"Direktur Utama"),p=Math.floor(+prompt("Saham untuk dia (%), maks "+c.owners[me]+" dari milikmu. Isi 0 jika hanya rekrut pekerja","0"));
+if(p<0||p>c.owners[me])return alert("Persen tidak valid");const k=nid(),iv={cid:d.c,cname:c.name,from:me,fromName:U.name,to:u,role,pct:p,status:"menunggu",ts:Date.now()};await update(ref(db),{["coInvites/"+u+"/"+k]:iv,["coOut/"+me+"/"+k]:iv}).then(()=>alert("Undangan terkirim")).catch(alertErr)},
+async yes(d){const i=S.invs[d.k];await update(ref(db),{["coInvites/"+me+"/"+d.k+"/status"]:"diterima",["coOut/"+i.from+"/"+d.k+"/status"]:"diterima",["users/"+me+"/companies/"+d.c]:true})},
+async no(d){const i=S.invs[d.k];await update(ref(db),{["coInvites/"+me+"/"+d.k+"/status"]:"ditolak",["coOut/"+i.from+"/"+d.k+"/status"]:"ditolak"})},
+async fin(d){const k=d.k,i=S.out[d.k],v=S.comps[i.cid],u={["companies/"+i.cid+"/roles/"+i.to]:i.role,["coInvites/"+i.to+"/"+k]:null,["coOut/"+me+"/"+k]:null};
+if(i.pct>0){if(v.owners[i.from]<i.pct)return alert("Saham kamu tidak cukup");u["companies/"+i.cid+"/owners/"+i.from]=v.owners[i.from]-i.pct;u["companies/"+i.cid+"/owners/"+i.to]=(v.owners[i.to]||0)+i.pct}else u["companies/"+i.cid+"/staff/"+i.to]=true;await update(ref(db),u)},
+async cancel(d){const i=S.out[d.k];await update(ref(db),{["coInvites/"+i.to+"/"+d.k]:null,["coOut/"+me+"/"+d.k]:null})},
+async sell(d){const c=S.comps[d.c],p=Math.floor(+prompt("Jual berapa % saham? (milikmu "+c.owners[me]+"%)"));if(!(p>0&&p<=c.owners[me]))return;const pr=Math.floor(+prompt("Harga total untuk "+p+"% (Rp)"));if(!(pr>0))return;
+await set(ref(db,"listings/"+nid()),{cid:d.c,cname:c.name,seller:me,sellerName:U.name,pct:p,price:pr,ts:Date.now()}).catch(alertErr)},
+unlist(d){remove(ref(db,"listings/"+d.k))},
+async buy(d){const l=S.list[d.k];if(frozen()||l.seller==me)return;const r=await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b>=l.price?b-l.price:undefined));if(!r.committed)return alert("Saldo kurang");
+await set(ref(db,"orders/"+l.seller+"/"+nid()),{cid:l.cid,cname:l.cname,buyer:me,buyerName:U.name,pct:l.pct,price:l.price,listing:d.k,ts:Date.now()});alert("Tawaran dikirim. Uang ditahan sampai penjual menerima.")},
+async okord(d){if(S.orders[d.k].kind=="a")return okA(d);const o=S.orders[d.k],v=S.comps[o.cid];if(!v||(v.owners[me]||0)<o.pct)return alert("Saham tidak cukup");
+await update(ref(db),{["companies/"+o.cid+"/owners/"+me]:v.owners[me]-o.pct||null,["companies/"+o.cid+"/owners/"+o.buyer]:(v.owners[o.buyer]||0)+o.pct,["companies/"+o.cid+"/roles/"+o.buyer]:"Pemegang saham",["users/"+o.buyer+"/companies/"+o.cid]:true,["listings/"+o.listing]:null,["orders/"+me+"/"+d.k]:null,["inbox/"+me+"/"+nid()]:{from:o.buyer,fromName:o.buyerName,amt:o.price,note:"Jual saham "+o.cname,ts:Date.now()}})},
+async noord(d){const o=S.orders[d.k];await update(ref(db),{["inbox/"+o.buyer+"/"+nid()]:{from:me,fromName:U.name,amt:o.price,note:"Refund saham",ts:Date.now()},["orders/"+me+"/"+d.k]:null})},
+paper(d){const c=S.comps[d.c];modal(`<div class="paper"><h2>AKTA KEPEMILIKAN</h2><b>${esc(c.name)}</b><br><small>No. ${d.c} · Didirikan ${new Date(c.createdAt).toLocaleDateString("id-ID")}</small><table>${Object.entries(c.owners).map(([u,p])=>`<tr><td>${esc(c.roles&&c.roles[u]||"Pemilik")}</td><td>${esc(u==me?U.name:(nm(u)==u?u.slice(0,8):nm(u)))}</td><td><b>${p}%</b></td></tr>`).join("")}</table><small>Dokumen simulasi permainan, bukan dokumen hukum resmi.</small></div>`)},
+async mlist(d){const a=S.assets[d.k];if(a.frozen||a.lock||frozen())return;const p=Math.floor(+prompt("Harga jual (Rp)"));if(!(p>0))return;await update(ref(db),{["assets/"+me+"/"+d.k+"/lock"]:true,["market/"+d.k]:{seller:me,sellerName:U.name,type:a.type,name:a.name,price:p,ts:Date.now()}})},
+async munl(d){await update(ref(db),{["market/"+d.k]:null,["assets/"+me+"/"+d.k+"/lock"]:null})},
+async mbuy(d){const m=S.market[d.k];if(frozen()||m.seller==me)return;const r=await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b>=m.price?b-m.price:undefined));if(!r.committed)return alert("Saldo kurang");
+await set(ref(db,"orders/"+m.seller+"/"+nid()),{kind:"a",ak:d.k,name:m.name,type:m.type,buyer:me,buyerName:U.name,price:m.price,ts:Date.now()});alert("Tawaran dikirim. Uang ditahan sampai penjual menerima.")},
+async anew(d){const a=S.assets[d.k];if(a.frozen||a.lock||frozen())return;const st=Math.floor(+prompt("Harga awal lelang (Rp)")),inc=Math.floor(+prompt("Kenaikan minimal (Rp)","1000000")),h=+prompt("Durasi (jam)","24");if(!(st>0&&inc>0&&h>0))return;
+await update(ref(db),{["assets/"+me+"/"+d.k+"/lock"]:true,["auctions/"+d.k]:{seller:me,sellerName:U.name,type:a.type,name:a.name,start:st,inc,bid:0,end:Date.now()+h*36e5,ts:Date.now()}})},
+async bid(d){const a=S.auc[d.k];if(frozen()||a.seller==me||Date.now()>a.end)return;const min=a.bid?a.bid+a.inc:a.start,v=Math.floor(+prompt("Tawaranmu, minimal "+rp(min)));if(!(v>=min))return;
+const r=await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b>=v?b-v:undefined));if(!r.committed)return alert("Saldo kurang");let pv;
+const t=await runTransaction(ref(db,"auctions/"+d.k),x=>{if(!x||Date.now()>x.end||v<(x.bid?x.bid+x.inc:x.start))return;pv={b:x.bid,u:x.top};x.bid=v;x.top=me;x.topName=U.name;return x});
+if(!t.committed){await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b||0)+v);return alert("Kalah cepat atau lelang sudah selesai. Uang dikembalikan.")}
+if(pv&&pv.u)await set(ref(db,"inbox/"+pv.u+"/"+nid()),{from:me,fromName:U.name,amt:pv.b,note:"Refund lelang",ts:Date.now()});alert("Tawaran tercatat")},
+async aend(d){const a=S.auc[d.k];if(a.bid&&Date.now()<a.end)return alert("Lelang belum berakhir");const as=(await get(ref(db,"assets/"+me+"/"+d.k))).val(),u={["auctions/"+d.k]:null};
+if(a.top&&as){u["assets/"+a.top+"/"+d.k]={...as,lock:null,from:me,last:Date.now()};u["assets/"+me+"/"+d.k]=null;u["inbox/"+me+"/"+nid()]={from:me,fromName:a.topName,amt:a.bid,note:"Hasil lelang "+a.name,ts:Date.now()}}else u["assets/"+me+"/"+d.k+"/lock"]=null;await update(ref(db),u)},
+async gaji(d){const c=S.comps[d.c];if(frozen())return;if(c.owners[me]<50)return alert("Hanya pemilik dengan saham minimal 50%");const pid=prompt("ID penerima gaji"),u=(await get(ref(db,"idx/pids/"+pid))).val();if(!u||(!c.owners[u]&&!(c.staff&&c.staff[u])))return alert("Dia bukan anggota perusahaan ini");
+const a=Math.floor(+prompt("Gaji (Rp)"));if(!(a>0))return;const r=await runTransaction(ref(db,"companies/"+d.c+"/bal"),b=>(b>=a?b-a:undefined));if(!r.committed)return alert("Kas kurang");
+const k=nid(),t=Date.now(),n="Gaji "+c.name,rec={from:me,fromName:c.name,to:u,toName:pid,kind:"u",amt:a,note:n,ts:t};await set(ref(db,"inbox/"+u+"/"+k),{from:me,fromName:c.name,amt:a,note:n,ts:t});await set(ref(db,"txs/"+k),rec);await set(ref(db,"utx/"+u+"/"+k),rec);alert("Gaji terkirim")},
+async buyA(d){if(frozen())return;const[n,p]=CAT[d.t];const r=await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b>=p?b-p:undefined));if(!r.committed)return alert("Saldo kurang");
+await set(ref(db,"assets/"+me+"/"+nid()),{type:d.t,name:n,price:p,at:Date.now(),last:Date.now()})},
+async col(d){const a=S.assets[d.k];if(a.frozen||frozen())return;const h=Math.min(24,(Date.now()-a.last)/36e5),g=Math.floor(h*CAT[a.type][2]);if(g<1)return alert("Belum ada pendapatan");await set(ref(db,"assets/"+me+"/"+d.k+"/last"),Date.now());await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b||0)+g);alert("Pendapatan "+rp(g))},
+async sellA(d){const a=S.assets[d.k];if(a.frozen||a.lock||frozen())return;if(!confirm("Jual ke sistem seharga "+rp(a.price*.7)+"?"))return;await remove(ref(db,"assets/"+me+"/"+d.k));await runTransaction(ref(db,"users/"+me+"/bal"),b=>(b||0)+a.price*.7)},
+async frz(d){const r=prompt("Alasan pembekuan sementara (akan dilihat pengguna)");if(r)update(ref(db,"users/"+d.u),{frozen:true,freezeReason:r})},
+unfrz(d){update(ref(db,"users/"+d.u),{frozen:null,freezeReason:null})},
+setbal(d){const v=+prompt("Saldo baru untuk "+d.n,S.aU[d.u].bal);if(v>=0)set(ref(db,"users/"+d.u+"/bal"),Math.floor(v))},
+frzA(d){const r=prompt("Alasan pembekuan aset");if(r)update(ref(db,"assets/"+d.u+"/"+d.k),{frozen:true,freezeReason:r})},
+unfrzA(d){update(ref(db,"assets/"+d.u+"/"+d.k),{frozen:null,freezeReason:null})},
+async trial(d){const t=prompt("Judul perkara terhadap "+d.n);if(t)set(ref(db,"cases/"+nid()),{title:t,defendant:d.u,defName:d.n,detail:prompt("Dakwaan / kronologi")||"",status:"menunggu pembelaan",ts:Date.now()})},
+async defend(d){const t=prompt("Pembelaan kamu");if(t)set(ref(db,"cases/"+d.k+"/defense"),t)},
+async verdict(d){const s=prompt("Putusan hakim (alasan)");if(!s)return;const f=Math.floor(+prompt("Denda dalam Rp (0 jika tidak ada)","0"));const u={["cases/"+d.k+"/status"]:"selesai",["cases/"+d.k+"/verdict"]:s,["cases/"+d.k+"/fine"]:f};
+if(f>0){const b=(await get(ref(db,"users/"+d.u+"/bal"))).val()||0;u["users/"+d.u+"/bal"]=Math.max(0,b-f)}await update(ref(db),u)},
+async news(){const ids=[...document.querySelectorAll(".nc:checked")].map(x=>x.value),p=+$("#np").value;if(!$("#nt").value||!ids.length||!p)return alert("Isi judul, impact %, dan pilih perusahaan");
+const u={};ids.forEach(c=>u["companies/"+c+"/val"]=Math.max(1,Math.round(S.comps[c].val*(1+p/100))));const k=nid();u["news/"+k]={title:$("#nt").value,body:$("#nb").value,impact:p,companies:ids.map(c=>S.comps[c].name),ts:Date.now()};await update(ref(db),u);$("#nt").value=$("#nb").value=""}
+};
+async function okA(d){const o=S.orders[d.k],as=(await get(ref(db,"assets/"+me+"/"+o.ak))).val();if(!as||as.frozen)return alert("Aset tidak tersedia atau dibekukan");
+await update(ref(db),{["assets/"+o.buyer+"/"+o.ak]:{...as,lock:null,from:me,last:Date.now()},["assets/"+me+"/"+o.ak]:null,["market/"+o.ak]:null,["orders/"+me+"/"+d.k]:null,["inbox/"+me+"/"+nid()]:{from:o.buyer,fromName:o.buyerName,amt:o.price,note:"Jual "+o.name,ts:Date.now()}})}
+const items=(a,f)=>a.length?a.map(f).join(""):"<small>Kosong.</small>";
+const card=(t,b)=>`<div class="card"><h3>${t}</h3>${b}</div>`;
+const P={
+home:()=>card("Saldo",`<h2>${rp(U.bal)}</h2>${U.frozen?`<span class="tag red">Dibekukan: ${esc(U.freezeReason)}</span>`:""}`)+card("Cari akun (ID atau nama)",`<input id="q" placeholder="ID 6 digit atau nama akun"><button data-a="find">Cari</button>`)+card("Riwayat transaksi",items(Object.values(S.utx||{}).sort((a,b)=>b.ts-a.ts),t=>`<div class="item"><div>${t.from==me?"Kirim ke "+esc(t.toName):"Terima dari "+esc(t.fromName)}<small>${new Date(t.ts).toLocaleString("id-ID")} ${esc(t.note)}</small></div><b>${t.from==me?"-":"+"}${rp(t.amt)}</b></div>`))+card("Berita",items(Object.values(S.news||{}).sort((a,b)=>b.ts-a.ts),n=>`<div class="item"><div><b>${esc(n.title)}</b><small>${esc(n.body)} · Dampak ${n.impact>0?"+":""}${n.impact}% pada ${esc((n.companies||[]).join(", "))}</small></div></div>`)),
+friends:()=>card("Cari akun",`<input id="q" placeholder="ID atau nama"><button data-a="find">Cari</button>`)+card("Permintaan teman",items(Object.entries(S.reqs||{}),([u,r])=>`<div class="item"><div>${esc(r.name)}<small>ID ${esc(r.pid)}</small></div><button class="sm" data-a="acc" data-u="${u}">Terima</button><button class="sm red" data-a="rej" data-u="${u}">Tolak</button></div>`))+card("Undangan perusahaan",items(Object.entries(S.invs||{}),([k,i])=>`<div class="item"><div>${esc(i.cname)}<small>${esc(i.role)} · saham ${i.pct}% · dari ${esc(i.fromName)} · ${i.status}</small></div>`+(i.status=="menunggu"?`<button class="sm" data-a="yes" data-k="${k}" data-c="${i.cid}">Terima</button><button class="sm red" data-a="no" data-k="${k}">Tolak</button>`:"")+"</div>"))+card("Teman",items(Object.entries(S.friends||{}),([u,f])=>`<div class="item" data-a="prof" data-u="${u}"><div>${esc(f.name)}<small>ID ${esc(f.pid)}</small></div><button class="sm alt">Profil</button></div>`)),
+chat:()=>card("Chat global",`<div id="msgs"></div><input id="ci" maxlength="300" placeholder="Tulis pesan"><button data-a="send">Kirim</button>`),
+comp:()=>{const mine=owned();return `<button data-a="mk" style="width:100%;margin-bottom:12px">Dirikan perusahaan</button>`+mine.map(([c,v])=>card(esc(v.name),`<div>Kas ${rp(v.bal)} · Valuasi ${rp(v.val)}</div><small>${Object.entries(v.owners).map(([u,p])=>esc((v.roles&&v.roles[u])||"Pemilik")+" "+(u==me?"kamu":nm(u).slice(0,8))+" "+p+"%").join(" · ")}</small><div class="row" style="margin-top:8px"><button class="sm" data-a="dep" data-c="${c}">Setor</button><button class="sm alt" data-a="wd" data-c="${c}">Tarik</button><button class="sm alt" data-a="inv" data-c="${c}">Undang</button><button class="sm alt" data-a="sell" data-c="${c}">Jual saham</button><button class="sm alt" data-a="gaji" data-c="${c}">Gaji</button><button class="sm alt" data-a="paper" data-c="${c}">Akta</button></div>`)).join("")
++card("Tawaran beli saham masuk",items(Object.entries(S.orders||{}),([k,o])=>`<div class="item"><div>${esc(o.buyerName)} beli ${o.kind=="a"?esc(o.name):o.pct+"% "+esc(o.cname)}<small>${rp(o.price)}</small></div><button class="sm" data-a="okord" data-k="${k}">Terima</button><button class="sm red" data-a="noord" data-k="${k}">Tolak</button></div>`))
++card("Undangan terkirim",items(Object.entries(S.out||{}),([k,i])=>`<div class="item"><div>${esc(i.cname)} · ${esc(i.role)} · ${i.pct}%<small>${i.status}</small></div>`+(i.status=="diterima"?`<button class="sm" data-a="fin" data-k="${k}">Sahkan</button>`:`<button class="sm red" data-a="cancel" data-k="${k}">Batal</button>`)+"</div>"))+card("Pasar saham",items(Object.entries(S.list||{}),([k,l])=>`<div class="item"><div>${l.pct}% ${esc(l.cname)}<small>${rp(l.price)} · ${esc(l.sellerName)}</small></div>`+(l.seller==me?`<button class="sm red" data-a="unlist" data-k="${k}">Tarik</button>`:`<button class="sm" data-a="buy" data-k="${k}">Beli</button>`)+"</div>"))
++card("Kirim ke perusahaan lain",items(Object.entries(S.comps||{}),([c,v])=>`<div class="item"><div>${esc(v.name)}<small>${esc(v.founderName)}</small></div><button class="sm alt" data-a="pc" data-c="${c}">Transfer</button></div>`))},
+asset:()=>card("Aset saya",items(Object.entries(S.assets||{}),([k,a])=>`<div class="item"><div>${esc(a.name)}${a.frozen?` <span class="tag red">beku: ${esc(a.freezeReason)}</span>`:""}${a.lock?' <span class="tag">dijual/dilelang</span>':""}<small>${rp(a.price)}${CAT[a.type][2]?" · "+rp(CAT[a.type][2])+"/jam":""}</small></div>`+(a.lock?(S.market&&S.market[k]?`<button class="sm red" data-a="munl" data-k="${k}">Tarik</button>`:""):`<button class="sm" data-a="col" data-k="${k}">Ambil</button><button class="sm alt" data-a="mlist" data-k="${k}">Pasar</button><button class="sm alt" data-a="anew" data-k="${k}">Lelang</button><button class="sm alt" data-a="sellA" data-k="${k}">Jual</button>`)+"</div>"))
++card("Pasar aset pemain",items(Object.entries(S.market||{}),([k,m])=>`<div class="item"><div>${esc(m.name)}<small>${rp(m.price)} · ${esc(m.sellerName)}</small></div>`+(m.seller==me?"":`<button class="sm" data-a="mbuy" data-k="${k}">Beli</button>`)+"</div>"))
++card("Lelang aktif",items(Object.entries(S.auc||{}),([k,a])=>`<div class="item"><div>${esc(a.name)} · ${esc(a.sellerName)}<small>${a.bid?"Tertinggi "+rp(a.bid)+" ("+esc(a.topName)+")":"Mulai "+rp(a.start)} · berakhir ${new Date(a.end).toLocaleString("id-ID")}</small></div>`+(a.seller==me?`<button class="sm alt" data-a="aend" data-k="${k}">Selesaikan</button>`:`<button class="sm" data-a="bid" data-k="${k}">Tawar</button>`)+"</div>"))
++card("Beli aset baru",Object.entries(CAT).map(([t,[n,p,i]])=>`<div class="item"><div>${n}<small>${rp(p)}${i?" · "+rp(i)+"/jam":" · tempat tinggal"}</small></div><button class="sm" data-a="buyA" data-t="${t}">Beli</button></div>`).join("")),
+adm:()=>{if(!adm)return"";const us=Object.entries(S.aU||{});return card("Semua pengguna",items(us,([u,x])=>`<div class="item"><div>${esc(x.name)} · ID ${esc(x.pid)}${x.frozen?` <span class="tag red">beku</span>`:""}<small>${rp(x.bal)}</small></div>`+(x.frozen?`<button class="sm" data-a="unfrz" data-u="${u}">Buka</button>`:`<button class="sm red" data-a="frz" data-u="${u}">Bekukan</button>`)+`<button class="sm alt" data-a="setbal" data-u="${u}" data-n="${esc(x.name)}">Saldo</button><button class="sm alt" data-a="trial" data-u="${u}" data-n="${esc(x.name)}">Sidang</button></div>`))
++card("Semua aset",items(Object.entries(S.aA||{}).flatMap(([u,as])=>Object.entries(as).map(([k,a])=>[u,k,a])),([u,k,a])=>`<div class="item"><div>${esc(a.name)}<small>${esc(nm(u))} ${a.frozen?"· beku: "+esc(a.freezeReason):""}</small></div>`+(a.frozen?`<button class="sm" data-a="unfrzA" data-u="${u}" data-k="${k}">Buka</button>`:`<button class="sm red" data-a="frzA" data-u="${u}" data-k="${k}">Bekukan</button>`)+"</div>"))
++card("Sidang",items(Object.entries(S.cases||{}),([k,c])=>`<div class="item"><div><b>${esc(c.title)}</b> · ${esc(c.defName)}<small>${esc(c.detail)} | Pembelaan: ${esc(c.defense||"-")} | ${esc(c.status)} ${c.verdict?"| Putusan: "+esc(c.verdict)+" denda "+rp(c.fine):""}</small></div>`+(c.status!="selesai"?`<button class="sm" data-a="verdict" data-k="${k}" data-u="${c.defendant}">Putus</button>`:"")+"</div>"))
++card("Buat berita",`<input id="nt" placeholder="Judul"><textarea id="nb" placeholder="Isi berita"></textarea><input id="np" type="number" placeholder="Dampak % (negatif = turun)">${Object.entries(S.comps||{}).map(([c,v])=>`<label style="display:block"><input type="checkbox" class="nc" value="${c}" style="width:auto"> ${esc(v.name)}</label>`).join("")}<button data-a="news" style="margin-top:8px">Terbitkan</button>`)
++card("Semua transaksi",items(Object.values(S.aT||{}).sort((a,b)=>b.ts-a.ts),t=>`<div class="item"><div>${esc(t.fromName)} → ${esc(t.toName)}<small>${new Date(t.ts).toLocaleString("id-ID")} ${esc(t.note)}</small></div><b>${rp(t.amt)}</b></div>`))}
+};
+function render(){if(!me||document.activeElement&&["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;head();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==tab));$("#view").innerHTML=(P[tab]||P.home)();if(tab=="chat")msgs()}
+function msgs(){const m=$("#msgs");if(!m)return;m.innerHTML=Object.values(S.chat||{}).map(x=>`<div class="msg"><b data-a="prof" data-u="${x.uid}">${esc(x.name)}</b> ${esc(x.text)}</div>`).join("");m.scrollTop=m.scrollHeight}
+document.addEventListener("click",e=>{const n=e.target.closest("[data-t]");if(n&&n.closest("#nav")){tab=n.dataset.t;document.activeElement.blur();return render()}const a=e.target.closest("[data-a]");if(a&&A[a.dataset.a])A[a.dataset.a]({...a.dataset})});
+$("#bin").onclick=login;$("#bup").onclick=reg;$("#bgo").onclick=goog;$("#sb").onclick=setup;$("#so").onclick=$("#out").onclick=()=>F.signOut(F.auth);window.__ok=1;
+
+</script></body></html>

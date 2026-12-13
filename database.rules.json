@@ -1,0 +1,206 @@
+{
+ "rules": {
+  "admins": {
+   "$u": {
+    ".read": "auth.uid===$u",
+    ".write": false
+   }
+  },
+  "profiles": {
+   ".read": "auth!=null",
+   "$u": {
+    ".write": "auth.uid===$u&&!data.exists()"
+   }
+  },
+  "idx": {
+   "names": {
+    ".read": "auth!=null",
+    "$n": {
+     ".write": "auth!=null&&!data.exists()&&newData.val()===auth.uid"
+    }
+   },
+   "pids": {
+    ".read": "auth!=null",
+    "$p": {
+     ".write": "auth!=null&&!data.exists()&&newData.val()===auth.uid"
+    }
+   }
+  },
+  "users": {
+   ".read": "root.child('admins/'+auth.uid).exists()",
+   "$u": {
+    ".read": "auth.uid===$u",
+    "name": {
+     ".write": "auth.uid===$u&&!data.exists()"
+    },
+    "pid": {
+     ".write": "auth.uid===$u&&!data.exists()"
+    },
+    "createdAt": {
+     ".write": "auth.uid===$u&&!data.exists()"
+    },
+    "bal": {
+     ".write": "(auth.uid===$u&&!data.parent().child('frozen').val())||root.child('admins/'+auth.uid).exists()",
+     ".validate": "newData.isNumber()&&newData.val()>=0&&(data.exists()||newData.val()===25000000)"
+    },
+    "frozen": {
+     ".write": "root.child('admins/'+auth.uid).exists()"
+    },
+    "freezeReason": {
+     ".write": "root.child('admins/'+auth.uid).exists()"
+    },
+    "companies": {
+     "$c": {
+      ".write": "auth.uid===$u||root.child('companies/'+$c+'/owners/'+auth.uid).exists()||root.child('admins/'+auth.uid).exists()"
+     }
+    }
+   }
+  },
+  "inbox": {
+   "$u": {
+    ".read": "auth.uid===$u",
+    "$k": {
+     ".write": "(auth.uid===$u&&!newData.exists())||(!data.exists()&&newData.child('from').val()===auth.uid&&newData.child('amt').isNumber()&&newData.child('amt').val()>0)"
+    }
+   }
+  },
+  "txs": {
+   ".read": "root.child('admins/'+auth.uid).exists()",
+   "$k": {
+    ".write": "!data.exists()&&newData.child('from').val()===auth.uid"
+   }
+  },
+  "utx": {
+   "$u": {
+    ".read": "auth.uid===$u",
+    "$k": {
+     ".write": "!data.exists()&&newData.child('from').val()===auth.uid"
+    }
+   }
+  },
+  "friendReq": {
+   "$u": {
+    ".read": "auth.uid===$u",
+    "$f": {
+     ".write": "auth.uid===$f||auth.uid===$u"
+    }
+   }
+  },
+  "friends": {
+   "$u": {
+    ".read": "auth.uid===$u",
+    "$f": {
+     ".write": "auth.uid===$u||auth.uid===$f"
+    }
+   }
+  },
+  "chat": {
+   "global": {
+    ".read": "auth!=null",
+    "$k": {
+     ".write": "(!data.exists()&&newData.child('uid').val()===auth.uid)||root.child('admins/'+auth.uid).exists()",
+     ".validate": "newData.child('text').isString()&&newData.child('text').val().length<=300"
+    }
+   }
+  },
+  "companies": {
+   ".read": "auth!=null",
+   "$c": {
+    ".write": "(!data.exists()&&newData.child('founder').val()===auth.uid)||root.child('admins/'+auth.uid).exists()",
+    "bal": {
+     ".write": "root.child('companies/'+$c+'/owners/'+auth.uid).exists()||root.child('admins/'+auth.uid).exists()"
+    },
+    "val": {
+     ".write": "root.child('admins/'+auth.uid).exists()"
+    },
+    "owners": {
+     "$u": {
+      ".write": "root.child('companies/'+$c+'/owners/'+auth.uid).exists()||root.child('admins/'+auth.uid).exists()"
+     }
+    },
+    "roles": {
+     "$u": {
+      ".write": "root.child('companies/'+$c+'/owners/'+auth.uid).exists()||root.child('admins/'+auth.uid).exists()"
+     }
+    },
+    "inbox": {
+     "$k": {
+      ".write": "(!data.exists()&&newData.child('from').val()===auth.uid&&newData.child('amt').isNumber()&&newData.child('amt').val()>0)||(!newData.exists()&&root.child('companies/'+$c+'/owners/'+auth.uid).exists())"
+     }
+    },
+    "staff": {
+     "$u": {
+      ".write": "root.child('companies/'+$c+'/owners/'+auth.uid).exists()||root.child('admins/'+auth.uid).exists()"
+     }
+    }
+   }
+  },
+  "coInvites": {
+   "$u": {
+    ".read": "auth.uid===$u",
+    "$k": {
+     ".write": "auth.uid===$u||data.child('from').val()===auth.uid||(!data.exists()&&newData.child('from').val()===auth.uid)"
+    }
+   }
+  },
+  "coOut": {
+   "$f": {
+    ".read": "auth.uid===$f",
+    "$k": {
+     ".write": "auth.uid===$f||data.child('to').val()===auth.uid",
+     "status": {
+      ".write": "auth.uid===$f||data.parent().child('to').val()===auth.uid"
+     }
+    }
+   }
+  },
+  "listings": {
+   ".read": "auth!=null",
+   "$k": {
+    ".write": "(!data.exists()&&newData.child('seller').val()===auth.uid)||data.child('seller').val()===auth.uid||root.child('companies/'+data.child('cid').val()+'/owners/'+auth.uid).exists()||root.child('admins/'+auth.uid).exists()"
+   }
+  },
+  "orders": {
+   "$s": {
+    ".read": "auth.uid===$s",
+    "$k": {
+     ".write": "auth.uid===$s||(!data.exists()&&newData.child('buyer').val()===auth.uid)"
+    }
+   }
+  },
+  "assets": {
+   ".read": "root.child('admins/'+auth.uid).exists()",
+   "$u": {
+    ".read": "auth.uid===$u",
+    "$k": {
+     ".write": "(auth.uid===$u&&!data.child('frozen').val())||(!data.exists()&&newData.child('from').val()===auth.uid)||root.child('admins/'+auth.uid).exists()"
+    }
+   }
+  },
+  "news": {
+   ".read": "auth!=null",
+   ".write": "root.child('admins/'+auth.uid).exists()"
+  },
+  "cases": {
+   ".read": "auth!=null",
+   ".write": "root.child('admins/'+auth.uid).exists()",
+   "$k": {
+    "defense": {
+     ".write": "auth.uid===data.parent().child('defendant').val()&&!data.exists()"
+    }
+   }
+  },
+  "market": {
+   ".read": "auth!=null",
+   "$k": {
+    ".write": "(!data.exists()&&newData.child('seller').val()===auth.uid)||data.child('seller').val()===auth.uid||root.child('admins/'+auth.uid).exists()"
+   }
+  },
+  "auctions": {
+   ".read": "auth!=null",
+   "$k": {
+    ".write": "(!data.exists()&&newData.child('seller').val()===auth.uid)||data.child('seller').val()===auth.uid||(newData.child('top').val()===auth.uid&&newData.child('bid').val()>data.child('bid').val()&&now<data.child('end').val())||root.child('admins/'+auth.uid).exists()"
+   }
+  }
+ }
+}
