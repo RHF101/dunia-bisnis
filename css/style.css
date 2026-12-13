@@ -10,3 +10,4 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-t
 #msgs{max-height:55vh;overflow:auto}.msg b{cursor:pointer;color:var(--g)}.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--mint);color:var(--g);font-size:11px}.tag.red{background:#fbe5e5;color:var(--red)}
 .modal{position:fixed;inset:0;background:#0007;display:grid;place-items:center;z-index:9;padding:16px}.modal>div{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:88vh;overflow:auto}
 .paper{background:#fffdf6;border:2px double #b99a4c;padding:18px;font-family:Georgia,serif;text-align:center}.paper h2{margin:0 0 4px;letter-spacing:1px}.paper table{width:100%;margin:10px 0;text-align:left}.paper td{padding:3px 0;border-bottom:1px dotted #b99a4c}
+[hidden]{display:none!important}
