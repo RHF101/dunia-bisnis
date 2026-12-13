@@ -8,7 +8,7 @@ const auth=firebase.auth(),db=firebase.database(),R=p=>db.ref(p),TS=firebase.dat
 const INITIAL=25000000,D={users:{},status:{},companies:{},listings:{},auctions:{},friends:{},reqs:{},invites:{},notifs:{},chat:[],news:{},cases:{},txlog:{}};window.D=D;
 let me=null,prof=null,mode='login',tab='friends',last=null,applying=false,offs=[];
 const op=window.persist,name=u=>D.users[u]?.name||u?.slice(0,6),r2=x=>Math.round(x*100)/100,now=()=>Date.now();
-window.openAccountDetails=()=>{const u=me,p=prof||{},n=p.name||u?.displayName||'Akun';const tax=Number(state.taxTotal||0),bal=Number(state.balance||0);modal(`<div class="sg-card" style="margin:0"><h2 style="margin:0 0 4px">Detail akun</h2><p class="sg-muted">Akun aktif dan ringkasan ekonomi demo.</p><div class="account-detail-row"><span>Nama akun</span><b>${esc(n)}</b></div><div class="account-detail-row"><span>ID pengguna</span><b>${esc(p.pid||'-')}</b></div><div class="account-detail-row"><span>Email login</span><b>${esc(u?.email||'-')}</b></div><div class="account-detail-row"><span>Saldo wallet</span><b>${rp(bal)}</b></div><div class="account-detail-row"><span>Pajak terkumpul</span><b>${rp(tax)}</b></div><div class="tax-note">Pajak demo kecil: 0,1% per transaksi dengan batas Rp100.000. Nilainya hanya dicatat untuk gotong royong dan tidak mengurangi saldo.<br><button class="sg-btn ghost" style="margin-top:8px" onclick="showTaxLedger()">Buka rincian pajak</button></div><div class="account-nav-grid"><button onclick="SG.go('dashboard')">Beranda</button><button onclick="SG.go('invest')">Investasi</button><button onclick="SG.go('business')">Bisnis</button><button onclick="SG.go('history')">Riwayat</button></div><div class="sg-row" style="margin-top:14px"><button class="sg-btn" onclick="SG.switchAccount()">Keluar / ganti akun</button></div></div>`)};window.renderProfile=window.renderProfile||function(){};
+window.openAccountDetails=()=>{const u=me,p=prof||{},n=p.name||u?.displayName||'Akun';const tax=Number(state.taxTotal||0),bal=Number(state.balance||0);modal(`<div class="sg-card" style="margin:0"><h2 style="margin:0 0 4px">Detail akun</h2><p class="sg-muted">Akun aktif dan ringkasan ekonomi.</p><div class="account-detail-row"><span>Nama akun</span><b>${esc(n)}</b></div><div class="account-detail-row"><span>ID pengguna</span><b>${esc(p.pid||'-')}</b></div><div class="account-detail-row"><span>Email login</span><b>${esc(u?.email||'-')}</b></div><div class="account-detail-row"><span>Saldo wallet</span><b>${rp(bal)}</b></div><div class="account-detail-row"><span>Pajak terkumpul</span><b>${rp(tax)}</b></div><div class="tax-note">Pajak kecil: 0,1% per transaksi dengan batas Rp100.000. Nilainya hanya dicatat untuk gotong royong dan tidak mengurangi saldo.<br><button class="sg-btn ghost" style="margin-top:8px" onclick="showTaxLedger()">Buka rincian pajak</button></div><div class="account-nav-grid"><button onclick="SG.go('dashboard')">Beranda</button><button onclick="SG.go('invest')">Investasi</button><button onclick="SG.go('business')">Bisnis</button><button onclick="SG.go('history')">Riwayat</button></div><div class="sg-row" style="margin-top:14px"><button class="sg-btn" onclick="SG.switchAccount()">Keluar / ganti akun</button></div></div>`)};window.renderProfile=window.renderProfile||function(){};
 const isAdmin=()=>D.isAdmin===true,frozen=()=>D.status[me?.uid]?.frozen;
 const toastE=e=>toast(e?.message||String(e));
 async function notify(u,t,b){try{await R('notifications/'+u).push({title:t,body:b,read:false,ts:TS})}catch(e){}}
@@ -20,15 +20,18 @@ function close(){$('sg-ov')?.remove()}
 
 /* ---------- Auth ---------- */
 const emailOf=n=>n.toLowerCase()+'@dompetku.app',okName=n=>/^[A-Za-z0-9_]{3,20}$/.test(n);
-function setMode(m){mode=m;$('au-t-login').classList.toggle('on',m==='login');$('au-t-reg').classList.toggle('on',m==='reg');$('au-title').textContent=m==='login'?'Masuk ke akun':'Buat akun baru';$('au-go').textContent=m==='login'?'Masuk':'Daftar';$('au-msg').textContent=''}
+function setMode(m){mode=m;$('au-t-login').classList.toggle('on',m==='login');$('au-t-reg').classList.toggle('on',m==='reg');$('au-title').textContent=m==='login'?'Masuk ke akun':'Buat akun baru';$('au-go').textContent=m==='login'?'Masuk':'Daftar';$('au-name-wrap').hidden=m==='login';$('au-email-label').textContent=m==='login'?'Email (atau nama akun lama)':'Email';$('au-pass').autocomplete=m==='login'?'current-password':'new-password';$('au-msg').textContent=''}
 const showPw=()=>{const i=$('au-pass');i.type=i.type==='password'?'text':'password'};
 const show=(id,on)=>$(id)?.classList.toggle('hidden',!on);
-async function submit(){const n=$('au-name').value.trim(),p=$('au-pass').value,m=$('au-msg');m.textContent='';
- if(!okName(n))return m.textContent='Nama 3-20 karakter: huruf, angka, _';if(p.length<6)return m.textContent='Sandi minimal 6 karakter';
- try{if(mode==='login')await auth.signInWithEmailAndPassword(emailOf(n),p);else{
-  if((await R('usernames/'+n.toLowerCase()).once('value')).exists())return m.textContent='Nama sudah dipakai';
-  const c=await auth.createUserWithEmailAndPassword(emailOf(n),p);await c.user.updateProfile({displayName:n})}
- }catch(e){m.textContent=({'auth/invalid-credential':'Nama/sandi salah','auth/email-already-in-use':'Nama sudah dipakai','auth/operation-not-allowed':'Aktifkan Email/Password di Firebase Console'})[e.code]||e.message}}
+let regName='';
+const isEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+async function submit(){const id=$('au-email').value.trim(),n=$('au-name').value.trim(),p=$('au-pass').value,m=$('au-msg');m.textContent='';
+ if(mode==='login'){if(!isEmail(id)&&!okName(id))return m.textContent='Isi email, atau nama akun lama'}
+ else{if(!isEmail(id))return m.textContent='Format email tidak valid';if(!okName(n))return m.textContent='Nama 3-20 karakter: huruf, angka, _'}
+ if(p.length<6)return m.textContent='Sandi minimal 6 karakter';
+ try{if(mode==='login')await auth.signInWithEmailAndPassword(isEmail(id)?id:emailOf(id),p);else{
+  regName=n;const c=await auth.createUserWithEmailAndPassword(id,p);await c.user.updateProfile({displayName:n})}
+ }catch(e){m.textContent=({'auth/invalid-credential':'Email/sandi salah','auth/invalid-email':'Format email tidak valid','auth/email-already-in-use':'Email sudah terdaftar, silakan Masuk','auth/weak-password':'Sandi terlalu lemah','auth/operation-not-allowed':'Aktifkan Email/Password di Firebase Console'})[e.code]||e.message}}
 async function createProfile(uid,n,extra){let pid;
  for(let i=0;i<20;i++){pid=String(100000+Math.floor(Math.random()*900000));const t=await R('userIndex/'+pid).transaction(v=>v===null?uid:undefined);if(t.committed)break;pid=null}
  if(!pid)throw Error('Gagal membuat ID, coba lagi');
@@ -39,8 +42,8 @@ async function googleLogin(){const m=$('au-msg');m.textContent='';const pr=new f
 /* ---------- Onboarding: halaman data pengguna setelah login pertama ---------- */
 const OB={step:1,goal:'pengusaha',color:'#126b52',user:null,name:'',full:''};
 function openOnboarding(u){OB.user=u;OB.step=1;const pw=u.providerData.some(x=>x.providerId==='password');
- const base=(u.displayName||(u.email||'').split('@')[0]||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,20);
- $('ob-user').value=base;$('ob-user').readOnly=pw&&okName(base);$('ob-full').value=pw?'':(u.displayName||'').slice(0,40);$('ob-msg').textContent='';obDraw();show('ob-gate',true)}
+ const base=(regName||u.displayName||(u.email||'').split('@')[0]||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,20);
+ $('ob-user').value=base;$('ob-user').readOnly=false;$('ob-full').value=pw?'':(u.displayName||'').slice(0,40);$('ob-msg').textContent='';obDraw();show('ob-gate',true)}
 function obDraw(){document.querySelectorAll('#ob-gate .ob-step').forEach(e=>e.classList.toggle('on',Number(e.dataset.s)===OB.step));
  $('ob-dots').innerHTML=[1,2,3].map(i=>`<i class="${i<=OB.step?'on':''}"></i>`).join('');$('ob-back').style.visibility=OB.step>1?'visible':'hidden';$('ob-next').textContent=OB.step<3?'Lanjut':'Mulai sekarang';
  document.querySelectorAll('#ob-gate .ob-opt').forEach(b=>b.classList.toggle('on',b.dataset.g===OB.goal));document.querySelectorAll('#ob-gate .ob-sw button').forEach(b=>b.classList.toggle('on',b.dataset.c===OB.color));

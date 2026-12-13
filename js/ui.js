@@ -54,7 +54,7 @@ window.DKLayout={adminNav(on){const b=nav.querySelector('[data-page=admin]');
 document.addEventListener('fullscreenchange',()=>document.querySelector('.app')?.classList.toggle('is-fullscreen',!!document.fullscreenElement));
 })();
 
-/* Gambar QR demo (pola dari referensi, bukan QR yang bisa dipindai) */
+/* Gambar QR (pola dari referensi, bukan QR yang bisa dipindai) */
 function drawDemoQR(canvasId,seed){
  const c=document.getElementById(canvasId);if(!c)return;const x=c.getContext('2d'),N=c.width;
  let h=2166136261;for(const ch of String(seed??''))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;

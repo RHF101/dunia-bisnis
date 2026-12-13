@@ -66,3 +66,8 @@ body.bm-lock{overflow:hidden}
 #page-business .business-auto-bar:not(.bm-open){display:none}
 @media(max-width:650px){.toast{bottom:calc(82px + env(safe-area-inset-bottom,0px));width:max-content;max-width:88vw}}
 @media(min-width:651px){.sidebar{overflow-y:auto}}
+.rank-rate{display:block;margin:6px 0 0 auto;border:0;background:var(--mint);color:var(--green);border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700}
+#dev-lock{position:fixed;inset:0;z-index:1000;background:#15211de6;display:grid;place-items:center;padding:24px}#dev-lock>div{background:#fff;border-radius:16px;padding:24px;max-width:340px;text-align:center}#dev-lock p{color:var(--muted);font-size:12px;line-height:1.6}
+[onclick="resetDemo()"],[onclick="advanceBusinessMonth()"]{display:none!important}
+body:not(.is-admin) [onchange="importBackup(this)"],body:not(.is-admin) label:has([onchange="importBackup(this)"]){display:none!important}
+.virtual-note{text-align:center;font-size:10px;color:var(--muted);padding:8px 8px 84px}
