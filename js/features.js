@@ -10,8 +10,6 @@ const F=()=>window.DKFirebase, esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':
 const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 let checkinUid='',marketOff=null,marketData={};
 const today=()=>new Date().toISOString().slice(0,10);
-function localKey(uid){return 'dompetku_checkin_'+uid}
-function checkinState(uid){try{return JSON.parse(localStorage.getItem(localKey(uid))||'{}')}catch(e){return {}}}
 async function runCheckin(){
  const f=F();if(!f?.me||f.me.uid===checkinUid)return;
  checkinUid=f.me.uid;const uid=f.me.uid,ref=f.R('checkins/'+uid);

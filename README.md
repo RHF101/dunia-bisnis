@@ -18,3 +18,10 @@ Kode di browser tidak bisa benar-benar disembunyikan. Yang dilakukan: menu/halam
 
 ## Batas keamanan yang masih ada
 Tanpa Cloud Functions, rules tidak bisa memverifikasi pembayaran: pengguna bisa mengubah saldo wallet sendiri, mengirim inbox tanpa terdebit, dan mengubah owners/kas perusahaan lewat console browser.
+
+## Model online versi ini
+- Tidak ada `localStorage`/`sessionStorage` untuk data aplikasi; state dimuat dan disimpan ke Firebase Realtime Database.
+- Akun dapat dipakai di banyak HP/browser secara bersamaan.
+- PT di menu Sosial & Perusahaan membutuhkan gedung sendiri, membayar biaya pendaftaran, dapat mengatur modal, dan menerima 100% saham awal.
+- Transfer uang, saham perusahaan, dan coin perusahaan menggunakan Firebase; stok bahan/mobil tercatat pada cabang terpisah di data akun.
+- Ini tetap simulator virtual, bukan layanan bank, bursa, atau aset kripto nyata.

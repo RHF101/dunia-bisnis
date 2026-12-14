@@ -164,6 +164,15 @@
         }
       }
     },
+    "coinTransfers": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && !data.exists() && newData.child('from').val()===auth.uid && newData.child('quantity').isNumber() && newData.child('quantity').val()>0 && newData.child('assetId').isString()",
+          ".validate": "newData.child('from').isString() && newData.child('assetId').isString() && newData.child('quantity').isNumber() && newData.child('quantity').val()>0"
+        }
+      }
+    },
     "assetTransfers": {
       "$u": {
         ".read": "auth!=null && auth.uid===$u",
