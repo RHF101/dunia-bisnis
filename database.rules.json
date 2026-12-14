@@ -12,7 +12,7 @@
     "userStatus": {
       ".read": "auth!=null",
       "$u": {
-        ".write": "root.child('owner').val()===auth.uid",
+        ".write": "(root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
         ".validate": "!newData.exists() || !newData.child('frozen').exists() || newData.child('frozen/reason').isString()"
       }
     },
@@ -30,8 +30,8 @@
     },
     "wallets": {
       "$u": {
-        ".read": "auth!=null && (auth.uid===$u || root.child('owner').val()===auth.uid)",
-        ".write": "auth!=null && ((auth.uid===$u && !root.child('userStatus/'+$u+'/frozen').exists() && (data.exists() || newData.child('balance').val()===25000000)) || root.child('owner').val()===auth.uid)",
+        ".read": "auth!=null && (auth.uid===$u || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))",
+        ".write": "(auth!=null && ((auth.uid===$u && !root.child('userStatus/'+$u+'/frozen').exists() && (data.exists() || newData.child('balance').val()===25000000)) || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))) && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (!root.child('jail/'+auth.uid).exists() || root.child('jail/'+auth.uid+'/until').val()<now))",
         "balance": {
           ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<=1000000000000000"
         }
@@ -90,23 +90,23 @@
     "companies": {
       ".read": "auth!=null",
       "$c": {
-        ".write": "auth!=null && (!data.exists() || root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('owner').val()===auth.uid)",
+        ".write": "auth!=null && (!data.exists() || root.child('companies/'+$c+'/owners/'+auth.uid).exists() || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))",
         "owners": {
-          ".write": "auth!=null && !root.child('companies/'+$c+'/frozen').exists() && !root.child('userStatus/'+auth.uid+'/frozen').exists()"
+          ".write": "(auth!=null && !root.child('companies/'+$c+'/frozen').exists() && !root.child('userStatus/'+auth.uid+'/frozen').exists()) && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (!root.child('jail/'+auth.uid).exists() || root.child('jail/'+auth.uid+'/until').val()<now))"
         },
         "balance": {
-          ".write": "auth!=null && (root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('owner').val()===auth.uid || newData.val()>data.val())",
+          ".write": "auth!=null && (root.child('companies/'+$c+'/owners/'+auth.uid).exists() || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || newData.val()>data.val())",
           ".validate": "newData.isNumber() && newData.val()>=0"
         },
         "frozen": {
-          ".write": "root.child('owner').val()===auth.uid"
+          ".write": "(root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
         }
       }
     },
     "shareListings": {
       ".read": "auth!=null",
       "$id": {
-        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('userStatus/'+auth.uid+'/frozen').exists() && ((!data.exists() && newData.child('seller').val()===auth.uid) || data.child('seller').val()===auth.uid)))",
+        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (!root.child('userStatus/'+auth.uid+'/frozen').exists() && ((!data.exists() && newData.child('seller').val()===auth.uid) || data.child('seller').val()===auth.uid)))",
         "status": {
           ".write": "auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && ((data.val()==='open' && newData.val()==='sold') || (data.val()==='sold' && !data.parent().child('buyer').exists() && (newData.val()==='open' || newData.val()==='void')))"
         },
@@ -118,14 +118,14 @@
     "shareAuctions": {
       ".read": "auth!=null",
       "$id": {
-        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('userStatus/'+auth.uid+'/frozen').exists() && ((!data.exists() && newData.child('seller').val()===auth.uid && !newData.child('top').exists()) || data.child('seller').val()===auth.uid || (data.child('status').val()==='open' && now<data.child('endsAt').val() && newData.child('seller').val()===data.child('seller').val() && newData.child('cid').val()===data.child('cid').val() && newData.child('pct').val()===data.child('pct').val() && newData.child('start').val()===data.child('start').val() && newData.child('inc').val()===data.child('inc').val() && newData.child('endsAt').val()===data.child('endsAt').val() && newData.child('status').val()===data.child('status').val() && newData.child('top/uid').val()===auth.uid && ((data.child('top').exists() && newData.child('top/amt').val()>=data.child('top/amt').val()+data.child('inc').val()) || (!data.child('top').exists() && newData.child('top/amt').val()>=data.child('start').val()))))))",
+        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (!root.child('userStatus/'+auth.uid+'/frozen').exists() && ((!data.exists() && newData.child('seller').val()===auth.uid && !newData.child('top').exists()) || data.child('seller').val()===auth.uid || (data.child('status').val()==='open' && now<data.child('endsAt').val() && newData.child('seller').val()===data.child('seller').val() && newData.child('cid').val()===data.child('cid').val() && newData.child('pct').val()===data.child('pct').val() && newData.child('start').val()===data.child('start').val() && newData.child('inc').val()===data.child('inc').val() && newData.child('endsAt').val()===data.child('endsAt').val() && newData.child('status').val()===data.child('status').val() && newData.child('top/uid').val()===auth.uid && ((data.child('top').exists() && newData.child('top/amt').val()>=data.child('top/amt').val()+data.child('inc').val()) || (!data.child('top').exists() && newData.child('top/amt').val()>=data.child('start').val()))))))",
         "status": {
           ".write": "auth!=null && data.parent().child('top/uid').val()===auth.uid"
         }
       }
     },
     "txlog": {
-      ".read": "auth!=null && root.child('owner').val()===auth.uid",
+      ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
       "$id": {
         ".write": "auth!=null && !data.exists() && newData.child('uid').val()===auth.uid"
       }
@@ -133,19 +133,19 @@
     "courtCases": {
       ".read": "auth!=null",
       "$id": {
-        ".write": "auth!=null && root.child('owner').val()===auth.uid"
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
       }
     },
     "news": {
       ".read": "auth!=null",
       "$id": {
-        ".write": "auth!=null && root.child('owner').val()===auth.uid"
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
       }
     },
     "auditLogs": {
-      ".read": "auth!=null && root.child('owner').val()===auth.uid",
+      ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
       "$id": {
-        ".write": "auth!=null && root.child('owner').val()===auth.uid && !data.exists()"
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) && !data.exists()"
       }
     },
     "checkins": {
@@ -157,7 +157,7 @@
     "assetMarket": {
       ".read": "auth!=null",
       "$id": {
-        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!data.exists() && newData.child('seller').val()===auth.uid && newData.child('status').val()==='open') || data.child('seller').val()===auth.uid)",
+        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (!data.exists() && newData.child('seller').val()===auth.uid && newData.child('status').val()==='open') || data.child('seller').val()===auth.uid)",
         ".validate": "newData.child('seller').isString() && newData.child('status').isString() && newData.child('price').isNumber() && newData.child('price').val()>0",
         "status": {
           ".write": "auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && data.parent().child('seller').val()!==auth.uid && ((data.val()==='open' && newData.val()==='pending_'+auth.uid) || (data.val()==='pending_'+auth.uid && (newData.val()==='sold' || newData.val()==='open')))"
@@ -173,11 +173,11 @@
       }
     },
     "topupRequests": {
-      ".read": "auth!=null && root.child('owner').val()===auth.uid",
+      ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
       "$u": {
-        ".read": "auth!=null && (auth.uid===$u || root.child('owner').val()===auth.uid)",
+        ".read": "auth!=null && (auth.uid===$u || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))",
         "$id": {
-          ".write": "auth!=null && ((!data.exists() && auth.uid===$u && newData.child('uid').val()===auth.uid && newData.child('status').val()==='pending') || root.child('owner').val()===auth.uid)",
+          ".write": "auth!=null && ((!data.exists() && auth.uid===$u && newData.child('uid').val()===auth.uid && newData.child('status').val()==='pending') || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))",
           ".validate": "newData.child(\"uid\").val()===$u && newData.child(\"amount\").isNumber() && newData.child(\"amount\").val()>=10000 && newData.child(\"amount\").val()<=1000000000 && newData.child(\"status\").isString() && (newData.child(\"status\").val()===\"pending\" || newData.child(\"status\").val()===\"processing\" || newData.child(\"status\").val()===\"approved\" || newData.child(\"status\").val()===\"rejected\")"
         }
       }
@@ -198,8 +198,8 @@
     "trustScores": {
       ".read": "auth!=null",
       "$u": {
-        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (auth.uid!==$u && !root.child('userStatus/'+auth.uid+'/frozen').exists() && !root.child('trustRatings/'+auth.uid+'_'+$u).exists() && newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/to').val()===$u))",
-        ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<=100 && (root.child('owner').val()===auth.uid || newData.val()===(data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val() || (newData.val()===100 && (data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val()>100) || (newData.val()===0 && (data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val()<0))"
+        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (auth.uid!==$u && !root.child('userStatus/'+auth.uid+'/frozen').exists() && !root.child('trustRatings/'+auth.uid+'_'+$u).exists() && newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/to').val()===$u))",
+        ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<=100 && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || newData.val()===(data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val() || (newData.val()===100 && (data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val()>100) || (newData.val()===0 && (data.exists() ? data.val() : 50)+newData.parent().parent().child('trustRatings/'+auth.uid+'_'+$u+'/value').val()<0))"
       }
     },
     "trustRatings": {
@@ -211,7 +211,7 @@
     },
     "botShop": {
       ".read": "auth!=null",
-      ".write": "auth!=null && root.child('owner').val()===auth.uid",
+      ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
       "stock": {
         ".write": "auth!=null && !root.child('userStatus/'+auth.uid+'/frozen').exists() && data.val()>=1 && newData.val()===data.val()-1"
       }
@@ -219,7 +219,7 @@
     "corruptionCases": {
       ".read": "auth!=null",
       "$id": {
-        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!data.exists() && newData.child('companyOwner').val()===auth.uid && root.child('companies/'+newData.child('companyId').val()+'/owners/'+auth.uid).exists()))",
+        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (!data.exists() && newData.child('companyOwner').val()===auth.uid && root.child('companies/'+newData.child('companyId').val()+'/owners/'+auth.uid).exists()))",
         ".validate": "newData.child(\"companyId\").isString() && newData.child(\"amount\").isNumber() && newData.child(\"status\").isString()"
       }
     },
@@ -234,7 +234,7 @@
     "leaderboard": {
       ".read": "auth!=null",
       "$u": {
-        ".write": "auth!=null && ((auth.uid===$u && !(root.child('owner').val()===auth.uid)) || (root.child('owner').val()===auth.uid && (auth.uid!==$u || !newData.exists())))",
+        ".write": "auth!=null && ((auth.uid===$u && !((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))) || ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) && (auth.uid!==$u || !newData.exists())))",
         ".validate": "newData.hasChildren(['balance','ts']) && newData.child('balance').val()===root.child('wallets/'+$u+'/balance').val()",
         "balance": {
           ".validate": "newData.isNumber()"
@@ -250,45 +250,45 @@
     "market": {
       ".read": "auth!=null",
       "live": {
-        ".write": "auth!=null && (root.child('owner').val()===auth.uid || !data.exists() || (newData.child('ts').val()>=data.child('ts').val()+4000 && newData.child('ts').val()<=now+5000))",
+        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || !data.exists() || (newData.child('ts').val()>=data.child('ts').val()+4000 && newData.child('ts').val()<=now+5000))",
         "prices": {
           "$k": {
-            ".validate": "newData.isNumber() && newData.val()>0 && (root.child('owner').val()===auth.uid || !data.exists() || (newData.val()>=data.val()*0.98 && newData.val()<=data.val()*1.02))"
+            ".validate": "newData.isNumber() && newData.val()>0 && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || !data.exists() || (newData.val()>=data.val()*0.98 && newData.val()<=data.val()*1.02))"
           }
         }
       },
       "history": {
         "m1": {
           "$b": {
-            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-3600000) || root.child('owner').val()===auth.uid)"
+            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-3600000) || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))"
           }
         },
         "m30": {
           "$b": {
-            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-86400000) || root.child('owner').val()===auth.uid)"
+            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-86400000) || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))"
           }
         },
         "h3": {
           "$b": {
-            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-604800000) || root.child('owner').val()===auth.uid)"
+            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-604800000) || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))"
           }
         },
         "h12": {
           "$b": {
-            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-2592000000) || root.child('owner').val()===auth.uid)"
+            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-2592000000) || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))"
           }
         },
         "w1": {
           "$b": {
-            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-31449600000) || root.child('owner').val()===auth.uid)"
+            ".write": "auth!=null && ((!data.exists() && newData.child('t').val()<=now+5000 && newData.child('t').val()>=now-60000) || (!newData.exists() && data.child('t').val()<now-31449600000) || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))"
           }
         }
       }
     },
     "userData": {
       "$u": {
-        ".read": "auth!=null && auth.uid===$u",
-        ".write": "auth!=null && auth.uid===$u"
+        ".read": "auth!=null && (auth.uid===$u || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))",
+        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (auth.uid===$u && newData.child('adm').val()===data.child('adm').val()))"
       }
     },
     "session": {
@@ -300,13 +300,13 @@
     "shop": {
       ".read": "auth!=null",
       "catalog": {
-        ".write": "auth!=null && root.child('owner').val()===auth.uid"
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
       },
       "news": {
-        ".write": "auth!=null && root.child('owner').val()===auth.uid"
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
       },
       "stock": {
-        ".write": "auth!=null && root.child('owner').val()===auth.uid",
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
         "$id": {
           ".write": "auth!=null && data.exists() && newData.isNumber() && newData.val()>=0 && newData.val()<data.val()"
         }
@@ -324,8 +324,20 @@
         ".read": "auth!=null",
         ".write": "auth!=null && !data.exists() && newData.child('owner').val()===auth.uid && newData.child('status').val()==='open' && newData.child('amount').val()>=1000",
         "status": {
-          ".write": "auth!=null && data.val()==='open' && newData.val()==='paid' && data.parent().child('owner').val()!==auth.uid && newData.parent().parent().parent().child('wallets/'+auth.uid+'/balance').val()===root.child('wallets/'+auth.uid+'/balance').val()-data.parent().child('amount').val() && newData.parent().parent().parent().child('inbox/'+data.parent().child('owner').val()+'/'+$c+'/amount').val()===data.parent().child('amount').val()"
+          ".write": "(auth!=null && data.val()==='open' && newData.val()==='paid' && data.parent().child('owner').val()!==auth.uid && newData.parent().parent().parent().child('wallets/'+auth.uid+'/balance').val()===root.child('wallets/'+auth.uid+'/balance').val()-data.parent().child('amount').val() && newData.parent().parent().parent().child('inbox/'+data.parent().child('owner').val()+'/'+$c+'/amount').val()===data.parent().child('amount').val()) && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (!root.child('jail/'+auth.uid).exists() || root.child('jail/'+auth.uid+'/until').val()<now))"
         }
+      }
+    },
+    "admins": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u"
+      }
+    },
+    "jail": {
+      "$u": {
+        ".read": "auth!=null && (auth.uid===$u || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))",
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+        ".validate": "newData.child('until').isNumber() && newData.child('reason').isString()"
       }
     }
   }

@@ -68,7 +68,7 @@ auth.onAuthStateChanged(async u=>{offs.forEach(f=>f());offs=[];me=u;
  if(!p){show('auth-gate',false);openOnboarding(u);return}
  show('ob-gate',false);start(u,p)});
 async function start(u,p){me=u;prof=p;state.profile={...(state.profile||{}),name:p.name,pid:p.pid};
- try{D.isAdmin=(await R('owner').once('value')).val()===u.uid}catch(e){D.isAdmin=false}document.body.classList.toggle('is-admin',D.isAdmin);window.DKLayout?.adminNav(D.isAdmin);
+ D.isAdmin=false;try{D.isAdmin=(await R('owner').once('value')).val()===u.uid}catch(e){}if(!D.isAdmin){try{D.isAdmin=(await R('admins/'+u.uid).once('value')).val()===true}catch(e){}}document.body.classList.toggle('is-admin',D.isAdmin);window.DKLayout?.adminNav(D.isAdmin);
  if(D.isAdmin&&!window.__sgAdmin){window.__sgAdmin=1;const sc=document.createElement('script');sc.src='js/admin.js';document.body.appendChild(sc)}
  const wr=R('wallets/'+u.uid+'/balance');wr.on('value',s=>{const v=Number(s.val()||0);applying=true;state.balance=v;last=v;try{op()}catch(e){}applying=false;try{renderAll()}catch(e){}});offs.push(()=>wr.off());
  listen('users',v=>D.users=v);listen('userStatus',v=>{D.status=v;gate()});listen('companies',v=>D.companies=v);listen('shareListings',v=>D.listings=v);listen('shareAuctions',v=>D.auctions=v);

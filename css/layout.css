@@ -71,3 +71,9 @@ body.bm-lock{overflow:hidden}
 [onclick="resetDemo()"],[onclick="advanceBusinessMonth()"]{display:none!important}
 body:not(.is-admin) [onchange="importBackup(this)"],body:not(.is-admin) label:has([onchange="importBackup(this)"]){display:none!important}
 .virtual-note{text-align:center;font-size:10px;color:var(--muted);padding:8px 8px 84px}
+#ctl{padding:16px;margin-bottom:16px}#ctl h2{margin:8px 0}#ctl input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.ctl-user{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:14px 2px;text-align:left}.ctl-user small{color:var(--muted)}
+.ctl-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#ctl details{border-top:1px solid var(--line);padding:10px 0}#ctl summary{font-weight:700;font-size:13px}
+#jail{position:fixed;inset:0;z-index:990;background:#15211df2;color:#fff;display:grid;place-items:center;text-align:center;padding:24px}
+.cash-pop{position:fixed;z-index:995;left:50%;top:18%;transform:translateX(-50%);background:var(--green);color:#fff;border-radius:20px;padding:20px 28px;text-align:center;animation:cash 3.2s ease both;box-shadow:0 12px 40px #0004}.cash-pop b{display:block;font-size:24px}
+@keyframes cash{0%{opacity:0;transform:translate(-50%,40px) scale(.5)}12%{opacity:1;transform:translate(-50%,0) scale(1.1)}20%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
