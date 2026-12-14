@@ -1,0 +1,17 @@
+{
+  "name": "dompetku-v13",
+  "version": "1.0.0",
+  "description": "Struktur: index.html, css/ (app, social, auth, ui, economy), js/ (core = logika lama, ui = tata letak, social, features, economy, admin = dimuat hanya untuk admin, firebase-config), database.rules.json.",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run test:rules",
+    "test:rules": "node test-rules.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0"
+  }
+}

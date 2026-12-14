@@ -25,3 +25,11 @@ Tanpa Cloud Functions, rules tidak bisa memverifikasi pembayaran: pengguna bisa 
 - PT di menu Sosial & Perusahaan membutuhkan gedung sendiri, membayar biaya pendaftaran, dapat mengatur modal, dan menerima 100% saham awal.
 - Transfer uang, saham perusahaan, dan coin perusahaan menggunakan Firebase; stok bahan/mobil tercatat pada cabang terpisah di data akun.
 - Ini tetap simulator virtual, bukan layanan bank, bursa, atau aset kripto nyata.
+
+## Pembaruan versi free-first
+
+Versi ini menggunakan node `userState/{uid}/{modul}` selain kompatibilitas baca dari `userData/{uid}` lama. Pemisahan modul mengurangi risiko perubahan dari dua perangkat menimpa seluruh state akun. Tidak ada `localStorage` atau `sessionStorage` untuk data aplikasi.
+
+Baca [FIREBASE-GRATIS.md](FIREBASE-GRATIS.md) sebelum deploy. Bukti sidang tetap menggunakan teks/JSON/link kecil agar dapat berjalan pada Firebase Spark. Cloud Storage Firebase bukan bagian wajib versi gratis karena dokumentasi resmi Firebase menyatakan Storage memerlukan paket Blaze.
+
+Transfer coin dibuat sebagai `coinTransferRequests/{requestId}` berstatus `pending`. Admin memeriksa portfolio pengirim dari Firebase sebelum menyetujui. Jalur lama `coinTransfers` tidak dapat ditulis pengguna biasa. Approval memakai `requestId` dan receipt agar instruksi yang sama tidak diproses dua kali oleh perangkat.

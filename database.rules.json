@@ -100,6 +100,46 @@
         },
         "frozen": {
           ".write": "(root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
+        },
+        "branches": {
+          "$b": {
+            "inventory": {
+              "$item": {
+                ".read": "auth!=null && (root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('branchOwners/'+$c+'/'+$b+'/'+auth.uid).val()===true || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+                ".write": "auth!=null && (root.child('companies/'+$c+'/owners/'+auth.uid).exists() || root.child('branchOwners/'+$c+'/'+$b+'/'+auth.uid).val()===true || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+                ".validate": "newData.isNumber() && newData.val()>=0"
+              }
+            }
+          }
+        }
+      }
+    },
+    "branchOwners": {
+      "$c": {
+        "$b": {
+          "$u": {
+            ".read": "auth!=null && (auth.uid===$u || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+            ".write": "auth!=null && auth.uid===$u && newData.val()===true",
+            ".validate": "newData.val()===true"
+          }
+        }
+      }
+    },
+    "userInventory": {
+      "$u": {
+        ".read": "auth!=null && (auth.uid===$u || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+        ".write": "auth!=null && auth.uid===$u && !root.child('userStatus/'+$u+'/frozen').exists()",
+        "$kind": {
+          "$item": {
+            ".validate": "newData.isNumber() && newData.val()>=0"
+          }
+        },
+        "warehouse": {
+          "$kind": {
+            "$item": {
+              ".validate": "newData.isNumber() && newData.val()>=0"
+            }
+          }
         }
       }
     },
@@ -131,9 +171,141 @@
       }
     },
     "courtCases": {
-      ".read": "auth!=null",
+      ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
       "$id": {
+        ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true) || root.child('courtParticipants/'+auth.uid+'/'+$id).exists())",
         ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
+      }
+    },
+    "courtParticipants": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
+        }
+      }
+    },
+    "courtCaseHistory": {
+      "$case": {
+        ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true) || root.child('courtParticipants/'+auth.uid+'/'+$case).exists())",
+        "$id": {
+          ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists() && !data.exists() && newData.child('actorUid').val()===auth.uid && newData.child('caseId').val()===$case",
+          ".validate": "newData.child('caseId').val()===$case && newData.child('actorUid').isString() && newData.child('action').isString() && newData.child('fromStatus').isString() && newData.child('toStatus').isString() && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "courtClaims": {
+      "$case": {
+        ".read": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists()",
+        "$id": {
+          ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case+'/role').val()==='korban' && !data.exists() && newData.child('caseId').val()===$case && newData.child('claimantUid').val()===auth.uid",
+          ".validate": "newData.child('caseId').val()===$case && newData.child('claimantUid').isString() && newData.child('description').isString() && newData.child('amount').isNumber() && newData.child('amount').val()>=0 && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "courtDefenses": {
+      "$case": {
+        ".read": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists()",
+        "$id": {
+          ".write": "auth!=null && (root.child('courtParticipants/'+auth.uid+'/'+$case+'/role').val()==='tersangka' || root.child('courtParticipants/'+auth.uid+'/'+$case+'/role').val()==='terlapor') && !data.exists() && newData.child('caseId').val()===$case && newData.child('authorUid').val()===auth.uid",
+          ".validate": "newData.child('caseId').val()===$case && newData.child('authorUid').isString() && newData.child('text').isString() && newData.child('text').val().length>=1 && newData.child('text').val().length<=3000 && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "courtExaminations": {
+      "$case": {
+        ".read": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists()",
+        "$id": {
+          ".write": "auth!=null && (root.child('courtCases/'+$case+'/roles/'+auth.uid).val()==='hakim' || root.child('courtCases/'+$case+'/moderators/'+auth.uid).val()===true) && !data.exists() && newData.child('caseId').val()===$case && newData.child('authorUid').val()===auth.uid",
+          ".validate": "newData.child('caseId').val()===$case && newData.child('authorUid').isString() && newData.child('subjectUid').isString() && newData.child('note').isString() && newData.child('note').val().length>=1 && newData.child('note').val().length<=3000 && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "courtAppeals": {
+      "$case": {
+        ".read": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists()",
+        "$id": {
+          ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists() && !data.exists() && newData.child('caseId').val()===$case && newData.child('appellantUid').val()===auth.uid",
+          ".validate": "newData.child('caseId').val()===$case && newData.child('appellantUid').isString() && newData.child('reason').isString() && newData.child('reason').val().length>=10 && newData.child('reason').val().length<=3000 && newData.child('status').val()==='submitted' && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "courtActivity": {
+      "$case": {
+        ".read": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists()",
+        ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists()",
+        ".validate": "newData.child('caseId').val()===$case && (!newData.child('lastMessageAt').exists() || newData.child('lastMessageAt').isNumber()) && (!newData.child('lastEvidenceAt').exists() || newData.child('lastEvidenceAt').isNumber()) && (!newData.child('decisionAt').exists() || newData.child('decisionAt').isNumber())"
+      }
+    },
+    "courtReadState": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$case": {
+          ".write": "auth!=null && auth.uid===$u",
+          ".validate": "newData.child('messagesAt').isNumber() && newData.child('evidenceAt').isNumber() && newData.child('decisionAt').isNumber()"
+        }
+      }
+    },
+    "courtDeadlineNotices": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$case": {
+          ".write": "auth!=null && auth.uid===$u && !data.exists()",
+          ".validate": "newData.child('notifiedAt').isNumber()"
+        }
+      }
+    },
+    "liveCourts": {
+      ".read": "auth!=null",
+      "$case": {
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+        ".validate": "newData.child('caseId').val()===$case && newData.child('live').val()===true && newData.child('title').isString() && newData.child('startedAt').isNumber()"
+      }
+    },
+    "courtMessages": {
+      "$case": {
+        ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true) || root.child('courtParticipants/'+auth.uid+'/'+$case).exists())",
+        "$id": {
+          ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists() && !data.exists() && newData.child('author').val()===auth.uid",
+          ".validate": "newData.child('text').isString() && newData.child('text').val().length>=1 && newData.child('text').val().length<=500"
+        }
+      }
+    },
+    "liveCourtMessages": {
+      "$case": {
+        ".read": "auth!=null && root.child('liveCourts/'+$case+'/live').val()===true",
+        "$id": {
+          ".write": "auth!=null && root.child('liveCourts/'+$case+'/live').val()===true && root.child('courtParticipants/'+auth.uid+'/'+$case).exists() && !data.exists() && newData.child('authorUid').val()===auth.uid",
+          ".validate": "newData.child('caseId').val()===$case && newData.child('authorUid').isString() && newData.child('text').isString() && newData.child('text').val().length>=1 && newData.child('text').val().length<=500 && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "courtEvidence": {
+      "$case": {
+        "$id": {
+          ".read": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || root.child('courtCases/'+$case+'/roles/'+auth.uid).val()==='hakim' || (data.child('visibility').val()==='public' && root.child('courtParticipants/'+auth.uid+'/'+$case).exists()) || (data.child('visibility').val()==='author' && data.child('authorUid').val()===auth.uid))",
+          ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists() && !data.exists() && newData.child('authorUid').val()===auth.uid && newData.child('caseId').val()===$case",
+          ".validate": "newData.child('evidenceId').val()===$id && newData.child('caseId').val()===$case && newData.child('authorUid').isString() && newData.child('type').isString() && newData.child('title').isString() && newData.child('description').isString() && newData.child('fileUrl').isString() && newData.child('hash').isString() && newData.child('createdAt').isNumber() && (newData.child('status').val()==='submitted' || newData.child('status').val()==='disputed' || newData.child('status').val()==='accepted' || newData.child('status').val()==='withdrawn') && (newData.child('visibility').val()==='public' || newData.child('visibility').val()==='judge' || newData.child('visibility').val()==='author')"
+        }
+      }
+    },
+    "courtEvidencePublic": {
+      "$case": {
+        ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true) || root.child('courtParticipants/'+auth.uid+'/'+$case).exists())",
+        "$id": {
+          ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists() && !data.exists() && newData.child('authorUid').val()===auth.uid && newData.child('caseId').val()===$case && newData.child('visibility').val()==='public'",
+          ".validate": "newData.child('evidenceId').val()===$id && newData.child('caseId').val()===$case && newData.child('authorUid').isString() && newData.child('type').isString() && newData.child('title').isString() && newData.child('description').isString() && newData.child('fileUrl').isString() && newData.child('hash').isString() && newData.child('createdAt').isNumber() && (newData.child('status').val()==='submitted' || newData.child('status').val()==='disputed' || newData.child('status').val()==='accepted' || newData.child('status').val()==='withdrawn')"
+        }
+      }
+    },
+    "courtEvidencePrivate": {
+      "$case": {
+        ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true) || root.child('courtCases/'+$case+'/roles/'+auth.uid).val()==='hakim')",
+        "$id": {
+          ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true) || root.child('courtCases/'+$case+'/roles/'+auth.uid).val()==='hakim' || (data.child('visibility').val()==='author' && data.child('authorUid').val()===auth.uid))",
+          ".write": "auth!=null && root.child('courtParticipants/'+auth.uid+'/'+$case).exists() && !data.exists() && newData.child('authorUid').val()===auth.uid && newData.child('caseId').val()===$case && (newData.child('visibility').val()==='judge' || newData.child('visibility').val()==='author')",
+          ".validate": "newData.child('evidenceId').val()===$id && newData.child('caseId').val()===$case && newData.child('authorUid').isString() && newData.child('type').isString() && newData.child('title').isString() && newData.child('description').isString() && newData.child('fileUrl').isString() && newData.child('hash').isString() && newData.child('createdAt').isNumber() && (newData.child('status').val()==='submitted' || newData.child('status').val()==='disputed' || newData.child('status').val()==='accepted' || newData.child('status').val()==='withdrawn')"
+        }
       }
     },
     "news": {
@@ -168,8 +340,41 @@
       "$u": {
         ".read": "auth!=null && auth.uid===$u",
         "$id": {
-          ".write": "auth!=null && !data.exists() && newData.child('from').val()===auth.uid && newData.child('quantity').isNumber() && newData.child('quantity').val()>0 && newData.child('assetId').isString()",
+          ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) && !data.exists()",
           ".validate": "newData.child('from').isString() && newData.child('assetId').isString() && newData.child('quantity').isNumber() && newData.child('quantity').val()>0"
+        }
+      }
+    },
+    "helpRequests": {
+      ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+      "$id": {
+        ".write": "auth!=null && ((!data.exists() && newData.child('reporter').val()===auth.uid && newData.child('status').val()==='open') || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+        ".validate": "newData.child('reporter').isString() && newData.child('target').isString() && newData.child('reporter').val()!==newData.child('target').val() && newData.child('reason').isString() && newData.child('reason').val().length>=10 && newData.child('reason').val().length<=1000 && (newData.child('status').val()==='open' || newData.child('status').val()==='converted-to-court' || newData.child('status').val()==='closed')"
+      }
+    },
+    "coinTransferRequests": {
+      ".read": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+      "$id": {
+        ".read": "auth!=null && (auth.uid===data.child('from').val() || auth.uid===data.child('to').val() || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+        ".write": "auth!=null && ((!data.exists() && newData.child('from').val()===auth.uid && newData.child('status').val()==='pending') || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+        ".validate": "newData.child('from').isString() && newData.child('to').isString() && newData.child('from').val()!==newData.child('to').val() && newData.child('assetId').isString() && newData.child('assetId').val().beginsWith('coin:') && newData.child('quantity').isNumber() && newData.child('quantity').val()>0 && newData.child('status').isString() && (newData.child('status').val()==='pending' || newData.child('status').val()==='approved' || newData.child('status').val()==='rejected')"
+      }
+    },
+    "coinTransferApprovals": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+          ".validate": "newData.child('requestId').val()===$id && (newData.child('role').val()==='sender' || newData.child('role').val()==='recipient') && newData.child('status').val()==='approved' && newData.child('assetId').isString() && newData.child('quantity').isNumber() && newData.child('quantity').val()>0"
+        }
+      }
+    },
+    "coinTransferReceipts": {
+      "$u": {
+        ".read": "auth!=null && auth.uid===$u",
+        "$id": {
+          ".write": "auth!=null && auth.uid===$u && !data.exists()",
+          ".validate": "newData.child('at').isNumber() && (newData.child('role').val()==='sender' || newData.child('role').val()==='recipient')"
         }
       }
     },
@@ -195,7 +400,7 @@
       "$thread": {
         ".read": "auth!=null && data.child(\"members/\"+auth.uid).val()===true",
         "members": {
-          ".write": "auth!=null && !data.exists() && newData.child(auth.uid).val()===true && newData.numChildren()===2 && ($thread.beginsWith(auth.uid+'_') || $thread.endsWith('_'+auth.uid))",
+          ".write": "auth!=null && !data.exists() && newData.child(auth.uid).val()===true && newData.hasChildren() && ($thread.beginsWith(auth.uid+'_') || $thread.endsWith('_'+auth.uid))",
           ".validate": "newData.hasChildren()"
         },
         "$message": {
@@ -294,10 +499,19 @@
         }
       }
     },
+    "userState": {
+      "$u": {
+        ".read": "auth!=null && (auth.uid===$u || root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))",
+        "$module": {
+          ".write": "auth!=null && auth.uid===$u && !root.child('userStatus/'+$u+'/frozen').exists()",
+          ".validate": "newData.exists()"
+        }
+      }
+    },
     "userData": {
       "$u": {
         ".read": "auth!=null && (auth.uid===$u || (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)))",
-        ".write": "auth!=null && ((root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true)) || (auth.uid===$u && newData.child('adm').val()===data.child('adm').val()))"
+        ".write": "auth!=null && (root.child('owner').val()===auth.uid || (!root.child('owner').exists() && root.child('admins/'+auth.uid).val()===true))"
       }
     },
     "session": {
